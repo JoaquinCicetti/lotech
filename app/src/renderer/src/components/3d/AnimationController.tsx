@@ -20,7 +20,9 @@ import {
   smoothLerp,
 } from './animation/animationUtils'
 import {
+  ELEVATOR_DAMPING,
   ELEVATOR_MAX_HEIGHT,
+  ELEVATOR_UNITS_TO_SCENE,
   GRINDER_KNIFE_SPEED,
   WHEEL_ROTATION_SPEED,
 } from './animation/constants'
@@ -127,13 +129,12 @@ export const AnimationController: React.FC<AnimationControllerProps> = (props) =
     const shouldPulse = shouldAnimateElevator(checkParams)
 
     // Calculate single lerped position for both (they move together)
-    const lerpParams: LerpParams = {
-      current: animationState.current.elevatorY,
-      target: targetPosition,
-      delta: clampedDelta,
-      speed: 1, // Unified speed for both elevator and container (increased for more responsive animation)
-    }
-    const newPosition = smoothLerp(lerpParams)
+    const newPosition = THREE.MathUtils.damp(
+      animationState.current.elevatorY,
+      targetPosition,
+      ELEVATOR_DAMPING,
+      clampedDelta
+    )
     animationState.current.elevatorY = newPosition
     animationState.current.containerZ = -newPosition
 
@@ -168,7 +169,7 @@ export const AnimationController: React.FC<AnimationControllerProps> = (props) =
 
       // Calculate indicator Y position from same elevator position
       // Position is relative to the sphere's parent group (which is already at baseY)
-      const indicatorY = newPosition / 65
+      const indicatorY = newPosition * ELEVATOR_UNITS_TO_SCENE
 
       elevatorIndicatorRef.current.position.y = indicatorY
 

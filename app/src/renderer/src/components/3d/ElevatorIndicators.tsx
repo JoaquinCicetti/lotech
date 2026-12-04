@@ -2,10 +2,9 @@ import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { THREE_COLORS } from '@renderer/constants/theme'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import * as THREE from 'three'
-import { smoothLerp } from './animation/animationUtils'
-import { ELEVATOR_MAX_HEIGHT } from './animation/constants'
+import { ELEVATOR_MAX_HEIGHT, ELEVATOR_UNITS_TO_SCENE } from './animation/constants'
 
 interface ElevatorIndicatorsProps {
   /** Position offset to match the machine model */
@@ -24,23 +23,10 @@ export const ElevatorIndicators: React.FC<ElevatorIndicatorsProps> = (props) => 
   const { sensorReadings } = useControllerStateStore()
   const proximityDistance = sensorReadings.proximityDistance
 
-  // Track smoothed proximity distance for display only
-  const smoothedProximityRef = useRef(0)
   const [cardY, setCardY] = useState(modelPosition[1])
 
-  // Smooth the proximity distance number for display and update card position
-  useFrame((_, delta) => {
-    // Clamp delta to prevent huge jumps when app regains focus
-    const clampedDelta = Math.min(delta, 0.1) // Max 100ms
-
-    // Smooth the proximity distance number for display
-    smoothedProximityRef.current = smoothLerp({
-      current: smoothedProximityRef.current,
-      target: proximityDistance,
-      delta: clampedDelta,
-      speed: 1, // Match AnimationController elevator speed
-    })
-
+  // Keep the card next to the sphere
+  useFrame(() => {
     // Update card Y position to match sphere (update state for Html to re-render)
     if (sphereRef.current) {
       const newCardY = baseY + sphereRef.current.position.y
@@ -55,8 +41,7 @@ export const ElevatorIndicators: React.FC<ElevatorIndicatorsProps> = (props) => 
 
   // Top and bottom positions match the actual elevator range
   const baseY = modelPosition[1]
-  // Divide by 65 to match actual elevator travel (empirically determined)
-  const elevatorRange = ELEVATOR_MAX_HEIGHT / 65
+  const elevatorRange = ELEVATOR_MAX_HEIGHT * ELEVATOR_UNITS_TO_SCENE
   const bottomY = baseY
   const topY = baseY + elevatorRange
 
@@ -82,9 +67,7 @@ export const ElevatorIndicators: React.FC<ElevatorIndicatorsProps> = (props) => 
       {/* Popover card - positioned absolutely, updated every frame via state */}
       <Html position={cardPosition} center distanceFactor={10} style={{ pointerEvents: 'none' }}>
         <div className="bg-background/80 border-border flex items-center gap-1.5 rounded-md border px-2 py-1 shadow-md backdrop-blur-sm">
-          <span className="font-mono text-2xl font-semibold">
-            {Math.round(smoothedProximityRef.current)}
-          </span>
+          <span className="font-mono text-2xl font-semibold">{Math.round(proximityDistance)}</span>
           <span className="text-muted-foreground text-xl">mm</span>
         </div>
       </Html>
