@@ -12,7 +12,9 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # Pinned: node-gyp 9 does not recognise the Visual Studio in newer images, and the
+    # serial port module has to be compiled.
+    runs-on: windows-2022
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
@@ -88,6 +90,8 @@ jobs:
             app/dist/latest.yml
 
   release:
+    # Running this by hand on another branch only checks that the installer builds
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     outputs:
@@ -117,6 +121,7 @@ jobs:
             release/latest.yml
 
   notify:
+    if: github.ref == 'refs/heads/main'
     needs: [build, release]
     runs-on: windows-latest
     environment: production
