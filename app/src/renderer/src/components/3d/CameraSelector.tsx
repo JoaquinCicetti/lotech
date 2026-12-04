@@ -1,4 +1,4 @@
-import { Card } from '@renderer/components/ui/card'
+import { cn } from '@renderer/lib/utils'
 import { CameraPreset, useCameraStore } from '@renderer/store/cameraStore'
 import { Box, Camera, Maximize, MoveHorizontal, MoveVertical } from 'lucide-react'
 import React, { useEffect } from 'react'
@@ -76,33 +76,26 @@ export const CameraSelector: React.FC = () => {
   }, [setPreset])
 
   return (
-    <div className="z-10">
-      <Card className="bg-background/80 shadow-lg backdrop-blur-sm">
-        <div className="flex gap-1 p-1 md:p-2">
-          {PRESETS.map((preset) => {
-            const isActive = currentPreset === preset.id
-
-            return (
-              <button
-                key={preset.id}
-                onClick={() => setPreset(preset.id)}
-                className={`group relative flex flex-col items-center gap-1 rounded-md px-2 py-2 transition-all md:px-3 ${
-                  isActive
-                    ? 'from-primary to-primary/80 text-primary-foreground bg-gradient-to-br'
-                    : 'hover:bg-muted'
-                }`}
-                title={`${preset.label} (${preset.key})`}
-              >
-                {preset.icon}
-                <span className="text-[10px] font-medium max-md:sr-only">{preset.label}</span>
-                <span className="text-muted-foreground absolute -top-1 -right-1 rounded bg-gray-800 px-1 text-[8px] opacity-0 transition-opacity group-hover:opacity-100">
-                  {preset.key}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </Card>
+    <div
+      role="group"
+      aria-label="Cámara"
+      className="bg-card absolute bottom-3 left-3 z-20 flex rounded-md border p-1"
+    >
+      {PRESETS.map((preset) => (
+        <button
+          key={preset.id}
+          onClick={() => setPreset(preset.id)}
+          aria-pressed={currentPreset === preset.id}
+          aria-label={`Vista ${preset.label.toLowerCase()}`}
+          title={`Vista ${preset.label.toLowerCase()} (${preset.key})`}
+          className={cn(
+            'focus-visible:ring-foreground flex size-9 cursor-pointer items-center justify-center rounded focus-visible:ring-2 focus-visible:outline-none',
+            currentPreset === preset.id ? 'bg-foreground text-background' : 'hover:bg-muted'
+          )}
+        >
+          {preset.icon}
+        </button>
+      ))}
     </div>
   )
 }

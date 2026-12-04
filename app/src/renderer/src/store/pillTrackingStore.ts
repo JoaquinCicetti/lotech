@@ -7,10 +7,20 @@ export interface PillData {
   pillNumber: number
 }
 
+export type CycleResult = 'completed' | 'cancelled' | 'stopped' | 'fault'
+
+const RESULT_LABELS: Record<CycleResult, string> = {
+  completed: 'Completo',
+  cancelled: 'Cancelado por el operador',
+  stopped: 'Interrumpido por parada',
+  fault: 'Interrumpido por error',
+}
+
 export interface CycleData {
   lotNumber: string
   startTime: number
   endTime?: number
+  result?: CycleResult
   pills: PillData[]
   totalPills: number
   averageWeight?: number
@@ -33,7 +43,7 @@ interface PillTrackingStore {
   // Actions
   startNewCycle: (lotNumber: string) => void
   recordPillWeight: (weight: number) => void
-  endCycle: () => CycleData | null
+  endCycle: (result: CycleResult) => CycleData | null
   clearCurrentCycle: () => void
   exportCycleData: (cycle: CycleData) => string
   recoverFromStorage: () => void
@@ -56,6 +66,8 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
       hasRecoveredData: false,
 
       startNewCycle: (lotNumber: string) => {
+        // Never overwrite an unfinished record
+        get().endCycle('cancelled')
         set({
           currentCycle: {
             lotNumber,
@@ -94,19 +106,20 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
         })
       },
 
-      endCycle: () => {
+      endCycle: (result) => {
         const state = get()
         if (!state.currentCycle) return null
 
         const completedCycle: CycleData = {
           ...state.currentCycle,
           endTime: Date.now(),
+          result,
         }
 
         set({
           currentCycle: null,
           isTracking: false,
-          completedCycles: [...state.completedCycles, completedCycle],
+          completedCycles: [...state.completedCycles, completedCycle].slice(-10),
         })
 
         return completedCycle
@@ -161,6 +174,7 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
           lotNumber,
           startTime,
           endTime,
+          result,
           pills,
           totalPills,
           averageWeight,
@@ -174,6 +188,7 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
         csv += `Número de Lote:,${lotNumber}\n`
         csv += `Hora de Inicio:,${new Date(startTime).toLocaleString()}\n`
         csv += `Hora de Fin:,${endTime ? new Date(endTime).toLocaleString() : 'En Progreso'}\n`
+        csv += `Resultado:,${result ? RESULT_LABELS[result] : 'En Progreso'}\n`
         csv += `Total de Píldoras:,${totalPills}\n`
         csv += `Peso Promedio (mg):,${averageWeight?.toFixed(2) || 'N/D'}\n`
         csv += `Peso Mínimo (mg):,${minWeight?.toFixed(2) || 'N/D'}\n`

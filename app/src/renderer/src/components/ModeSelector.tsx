@@ -1,72 +1,75 @@
-import { Card } from '@renderer/components/ui/card'
-import { setAutoMode, setManualMode } from '@renderer/serial/serialCommands'
-import { useUIStore } from '@renderer/store/uiStore'
-import { AppMode } from '@renderer/types'
+import { useMachine } from '@renderer/hooks/useMachine'
+import { cn } from '@renderer/lib/utils'
+import { enterAutoMode } from '@renderer/machine/actions'
+import { isMidBatch } from '@renderer/machine/status'
+import { setManualMode } from '@renderer/serial/serialCommands'
+import { AppMode, MachineState } from '@renderer/types'
 import { Hand, Zap } from 'lucide-react'
-import React from 'react'
+import React, { useState } from 'react'
+import { ConfirmDialog } from './ConfirmDialog'
 
-interface ModeConfig {
-  id: AppMode
-  label: string
-  icon: React.ReactNode
-  key: string
-  action: () => void
-}
-
-const MODES: ModeConfig[] = [
-  {
-    id: AppMode.MANUAL,
-    label: 'Manual',
-    icon: <Hand className="h-4 w-4" />,
-    key: 'M',
-    action: setManualMode,
-  },
-  {
-    id: AppMode.AUTO,
-    label: 'Auto',
-    icon: <Zap className="h-4 w-4" />,
-    key: 'A',
-    action: setAutoMode,
-  },
+const MODES = [
+  { id: AppMode.MANUAL, label: 'Manual', Icon: Hand },
+  { id: AppMode.AUTO, label: 'Auto', Icon: Zap },
 ]
 
 export const ModeSelector: React.FC = () => {
-  const { currentMode, setMode } = useUIStore()
+  const { snapshot, can } = useMachine()
+  const { mode, machineState, isPaused, hasFault } = snapshot
+  const [asking, setAsking] = useState<AppMode | null>(null)
+  const isUnfinished = isMidBatch(machineState) && !hasFault
 
-  const handleModeChange = (mode: ModeConfig) => {
-    setMode(mode.id)
-    mode.action()
+  const requestMode = (next: AppMode): void => {
+    if (next === mode) return
+    if (isUnfinished) return setAsking(next)
+    if (next === AppMode.MANUAL) void setManualMode()
+    else void enterAutoMode(machineState === MachineState.INICIO ? 'continue' : 'discard')
   }
 
   return (
-    <Card className="bg-background/80 shadow-lg backdrop-blur-sm">
-      <div className="flex gap-1 p-1 md:p-2">
-        {MODES.map((mode) => {
-          const isActive = currentMode === mode.id
-          const isManual = mode.id === AppMode.MANUAL
+    <div role="group" aria-label="Modo" className="bg-muted flex gap-1 rounded-lg p-1">
+      {MODES.map(({ id, label, Icon }) => (
+        <button
+          key={id}
+          aria-pressed={mode === id}
+          // A fault is cleared in the mode it happened in, or by hand
+          disabled={!can.changeMode || (hasFault && id === AppMode.AUTO)}
+          onClick={() => requestMode(id)}
+          className={cn(
+            'focus-visible:ring-foreground flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed',
+            mode === id ? 'bg-foreground text-background' : 'disabled:opacity-50'
+          )}
+        >
+          <Icon className="size-4" aria-hidden />
+          {label}
+        </button>
+      ))}
 
-          return (
-            <button
-              key={mode.id}
-              onClick={() => handleModeChange(mode)}
-              className={`group relative flex flex-col items-center gap-1 rounded-md px-2 py-2 transition-all md:px-3 ${
-                isActive
-                  ? isManual
-                    ? 'from-destructive to-destructive/80 text-destructive-foreground bg-gradient-to-br'
-                    : 'from-primary to-primary/80 text-primary-foreground bg-gradient-to-br'
-                  : 'hover:bg-muted'
-              }`}
-              title={`${mode.label} (${mode.key})`}
-            >
-              {mode.icon}
-              <span className="text-[10px] font-medium max-md:sr-only">{mode.label}</span>
-              <span className="text-muted-foreground absolute -top-1 -right-1 rounded bg-gray-800 px-1 text-[8px] opacity-0 transition-opacity group-hover:opacity-100">
-                {mode.key}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </Card>
+      <ConfirmDialog
+        open={asking === AppMode.MANUAL}
+        onClose={() => setAsking(null)}
+        title="¿Pasar a Manual con un lote en curso?"
+        description="La máquina se detiene donde está. El lote queda sin terminar, y podrá continuarlo o descartarlo al volver a Auto."
+        actions={[{ label: 'Detener y pasar a Manual', onSelect: () => void setManualMode() }]}
+      />
+      <ConfirmDialog
+        open={asking === AppMode.AUTO}
+        onClose={() => setAsking(null)}
+        title="Hay un lote sin terminar"
+        description={
+          isPaused
+            ? 'Puede descartarlo, o volver a él y seguir en pausa hasta que presione Reanudar.'
+            : 'Si lo continúa, la máquina se mueve de inmediato. Compruebe que no haya manos ni herramientas dentro.'
+        }
+        actions={[
+          {
+            label: 'Descartar lote',
+            variant: 'outline',
+            onSelect: () => void enterAutoMode('discard'),
+          },
+          { label: 'Continuar lote', onSelect: () => void enterAutoMode('continue') },
+        ]}
+      />
+    </div>
   )
 }

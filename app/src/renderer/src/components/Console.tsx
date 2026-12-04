@@ -1,15 +1,20 @@
 import { Send } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
+import { useMachine } from '../hooks/useMachine'
 import { SerialMessageParser } from '../serial'
+import { useConnectionStore } from '../store/connectionStore'
 import { Button } from './ui/button'
 import { Checkbox } from './ui/checkbox'
 import { Input } from './ui/input'
 import { Label } from './ui/label'
 import { ScrollArea } from './ui/scroll-area'
 
+// Anything that moves or configures the machine goes through the same limits as the
+// rest of the interface. Asking and stopping are always fine.
+const ALWAYS_ALLOWED = /^(STATUS$|GET:|PAUSE$|STOP$|EMERGENCY_STOP$)/
+
 interface ConsoleProps {
-  serialData: string[]
-  onSendCommand?: (command: string) => void
+  onSendCommand: (command: string) => void
 }
 
 interface ConsoleLineProps {
@@ -25,13 +30,13 @@ const ConsoleLine: React.FC<ConsoleLineProps> = (props) => {
     const type = SerialMessageParser.getMessageType(line.replace(/^\[[^\]]*\] /, ''))
     switch (type) {
       case 'error':
-        return 'text-destructive'
+        return 'text-foreground bg-destructive/30 font-semibold'
       case 'warning':
-        return 'text-yellow-500'
+        return 'text-foreground font-semibold'
       case 'success':
-        return 'text-primary'
+        return 'text-foreground'
       case 'debug':
-        return 'text-muted-foreground/60'
+        return 'text-muted-foreground'
       default:
         return 'text-muted-foreground'
     }
@@ -41,7 +46,9 @@ const ConsoleLine: React.FC<ConsoleLineProps> = (props) => {
 }
 
 export const Console: React.FC<ConsoleProps> = (props) => {
-  const { serialData, onSendCommand } = props
+  const { onSendCommand } = props
+  const serialData = useConnectionStore((s) => s.serialData)
+  const { can } = useMachine()
   const [command, setCommand] = useState('')
   const [commandHistory, setCommandHistory] = useState<string[]>([])
   const [historyIndex, setHistoryIndex] = useState(-1)
@@ -61,8 +68,10 @@ export const Console: React.FC<ConsoleProps> = (props) => {
     }
   }, [serialData, autoScroll])
 
+  const isAllowed = can.settings && can.changeMode ? true : ALWAYS_ALLOWED.test(command.trim())
+
   const handleSendCommand = () => {
-    if (command.trim() && onSendCommand) {
+    if (command.trim() && isAllowed) {
       // Add to serial data display
       onSendCommand(command.trim())
 
@@ -100,44 +109,49 @@ export const Console: React.FC<ConsoleProps> = (props) => {
 
   return (
     <div className="flex h-full flex-col">
-      <ScrollArea className="flex-1 p-4" ref={scrollAreaRef}>
+      <ScrollArea className="min-h-0 flex-1 p-4" ref={scrollAreaRef}>
         {serialData.map((line, index) => (
           <ConsoleLine key={index} line={line} index={index} />
         ))}
       </ScrollArea>
 
-      {onSendCommand && (
-        <div className="border-border border-t p-3">
-          <div className="flex gap-2">
-            <Input
-              ref={inputRef}
-              value={command}
-              onChange={(e) => setCommand(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ingrese comando (ej. STATUS, GET:DELAYS, SET_DELAYS:settle:1500)"
-              className="flex-1 font-mono text-xs"
-            />
-            <Button onClick={handleSendCommand} size="sm" disabled={!command.trim()}>
-              <Send className="h-3 w-3" />
-            </Button>
+      <div className="border-border border-t p-3">
+        <div className="flex gap-2">
+          <Input
+            ref={inputRef}
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            onKeyDown={handleKeyDown}
+            aria-label="Comando"
+            placeholder="STATUS"
+            className="flex-1 font-mono text-xs"
+          />
+          <Button
+            onClick={handleSendCommand}
+            aria-label="Enviar"
+            disabled={!command.trim() || !isAllowed}
+          >
+            <Send className="h-3 w-3" />
+          </Button>
+        </div>
+        <div className="mt-2 flex items-center justify-between">
+          <div className="text-muted-foreground text-xs">
+            {command.trim() && !isAllowed
+              ? 'Ahora solo se puede consultar o detener (STATUS, GET:…, STOP)'
+              : '↑↓ historial, Enter enviar'}
           </div>
-          <div className="mt-2 flex items-center justify-between">
-            <div className="text-muted-foreground text-xs">
-              Use ↑↓ para historial • Enter para enviar
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="auto-scroll"
-                checked={autoScroll}
-                onCheckedChange={(checked) => setAutoScroll(checked === true)}
-              />
-              <Label htmlFor="auto-scroll" className="text-muted-foreground cursor-pointer text-xs">
-                Auto-scroll
-              </Label>
-            </div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="auto-scroll"
+              checked={autoScroll}
+              onCheckedChange={(checked) => setAutoScroll(checked === true)}
+            />
+            <Label htmlFor="auto-scroll" className="text-muted-foreground cursor-pointer text-xs">
+              Seguir
+            </Label>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

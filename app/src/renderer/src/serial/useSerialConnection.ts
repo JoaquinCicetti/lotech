@@ -1,11 +1,15 @@
+import { saveReport } from '@renderer/machine/actions'
+import { APP_ALARMS } from '@renderer/machine/alarms'
+import { LINK_TIMEOUT_MS } from '@renderer/machine/status'
+import { useAlarmStore } from '@renderer/store/alarmStore'
 import { useConnectionStore } from '@renderer/store/connectionStore'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
 import { usePillTrackingStore } from '@renderer/store/pillTrackingStore'
 import { useSettingsStore } from '@renderer/store/settingsStore'
 import { MachineState } from '@renderer/types'
 import { useCallback, useEffect, useRef } from 'react'
-import { toast } from 'sonner'
 import { StatusCommand } from './commands'
+import { applyMachineReport } from './machineReports'
 import { SerialMessageParser } from './parser'
 
 interface UseSerialConnectionReturn {
@@ -63,7 +67,7 @@ export function useSerialConnection(): UseSerialConnectionReturn {
     clearSerialData,
   } = useConnectionStore()
 
-  const { updateFromSystemStatus, setError, setRunning, setPaused } = useControllerStateStore()
+  const { updateFromSystemStatus, clearForConnection } = useControllerStateStore()
   const { setDelays, setDosing, setElevator, setTimeouts } = useSettingsStore()
   const hasReceivedFirstMessage = useRef(false)
 
@@ -86,20 +90,19 @@ export function useSerialConnection(): UseSerialConnectionReturn {
   const connect = useCallback(async (): Promise<void> => {
     if (!selectedPort) return
     try {
-      const success = await window.serial.open({ path: selectedPort, baudRate: 115200 })
-      setConnected(success)
+      // Nothing is known about the machine until it answers
+      clearForConnection()
+      hasReceivedFirstMessage.current = false
       setConnectionError(null)
       setLastMessageTime(Date.now())
-
-      // Don't send any commands - wait for controller to initiate
-      // Controller will send its initial state/status when ready
-      hasReceivedFirstMessage.current = false
+      const success = await window.serial.open({ path: selectedPort, baudRate: 115200 })
+      setConnected(success)
     } catch (error) {
       console.error('Error al conectar:', error)
       setConnectionError(error instanceof Error ? error.message : 'Error de conexión')
       setConnected(false)
     }
-  }, [selectedPort, setConnected, setConnectionError, setLastMessageTime])
+  }, [selectedPort, setConnected, setConnectionError, setLastMessageTime, clearForConnection])
 
   const disconnect = useCallback(async (): Promise<void> => {
     if (!selectedPort) return
@@ -120,62 +123,15 @@ export function useSerialConnection(): UseSerialConnectionReturn {
   // Handle serial data and errors
   useEffect(() => {
     const handleData = async ({ line }: { path: string; line: string }) => {
-      // Update connection health
+      // Update connection health. After a gap, the machine may be doing something else.
+      if (useConnectionStore.getState().connectionError !== null) {
+        useControllerStateStore.setState({ isSynced: false })
+      }
       setLastMessageTime(Date.now())
       setConnectionError(null)
       addSerialData(line)
 
-      // Show toasts for errors, warnings, and blocked messages
-      if (line.includes('ERROR:')) {
-        // Clean up the error message, removing encoding issues
-        const errorMessage = line
-          .replace('ERROR:', '')
-          .replace(/[^\x20-\x7E]/g, '') // Remove non-ASCII characters
-          .trim()
-
-        // Only show toast if we have a meaningful message
-        if (errorMessage && errorMessage.length > 0) {
-          toast.error(errorMessage, {
-            duration: 5000,
-            description: 'Error del controlador',
-          })
-        }
-      } else if (line.includes('BLOCKED:')) {
-        const blockedMessage = line
-          .replace('BLOCKED:', '')
-          .replace(/[^\x20-\x7E]/g, '')
-          .trim()
-
-        if (blockedMessage && blockedMessage.length > 0) {
-          toast.warning(blockedMessage, {
-            duration: 4000,
-            description: 'Acción bloqueada',
-          })
-        }
-      } else if (line.includes('WARNING:')) {
-        const warningMessage = line
-          .replace('WARNING:', '')
-          .replace(/[^\x20-\x7E]/g, '')
-          .trim()
-
-        if (warningMessage && warningMessage.length > 0) {
-          toast.warning(warningMessage, {
-            duration: 4000,
-            description: 'Advertencia',
-          })
-        }
-      } else if (line.includes('ALERT:')) {
-        const alertMessage = line
-          .replace('ALERT:', '')
-          .replace(/[^\x20-\x7E]/g, '')
-          .trim()
-
-        if (alertMessage && alertMessage.length > 0) {
-          toast.warning(alertMessage, {
-            duration: 4000,
-          })
-        }
-      }
+      applyMachineReport(line)
 
       // On first message from controller, request settings
       if (!hasReceivedFirstMessage.current && line.trim().length > 0) {
@@ -263,53 +219,9 @@ export function useSerialConnection(): UseSerialConnectionReturn {
         return
       }
 
-      // Handle CYCLE:COMPLETE message
-      if (line.includes('CYCLE:COMPLETE')) {
-        setRunning(false)
-        setPaused(false)
-        const trackingStore = usePillTrackingStore.getState()
-        if (trackingStore.isTracking && trackingStore.currentCycle) {
-          // End the cycle
-          const completedCycle = trackingStore.endCycle()
-
-          if (completedCycle) {
-            // Automatically show save dialog
-            const csvContent = trackingStore.exportCycleData(completedCycle)
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)
-            const filename = `lotech_${completedCycle.lotNumber}_${timestamp}.csv`
-
-            setTimeout(async () => {
-              try {
-                const result = await window.file.saveDialog({
-                  content: csvContent,
-                  defaultFilename: filename,
-                  automatic: true,
-                })
-
-                if (result.success) {
-                  toast.success(`Ciclo completado y guardado en ${result.path}`)
-                  // // Reset system after successful save
-                  // setTimeout(() => {
-                  //   window.serial.write('RESET')
-                  // }, 500)
-                } else if (!result.canceled) {
-                  toast.error('Error al guardar el archivo')
-                }
-              } catch (error) {
-                console.error('Auto-save error:', error)
-                toast.error('Error al guardar datos del ciclo')
-              }
-            }, 500)
-          }
-        }
-        return
-      }
-
-      // The controller gave up on the cycle and waits for RESET
-      if (line.trim() === 'STATE:ERROR') {
-        setRunning(false)
-        setPaused(false)
-        setError('El controlador detuvo el ciclo por un error')
+      if (line.startsWith('CYCLE:COMPLETE')) {
+        const cycle = usePillTrackingStore.getState().endCycle('completed')
+        if (cycle) void saveReport(cycle, true)
         return
       }
 
@@ -331,11 +243,6 @@ export function useSerialConnection(): UseSerialConnectionReturn {
         )
 
         if (statusUpdate) {
-          if (statusUpdate.isEmergencyStopped) {
-            setRunning(false)
-            setPaused(false)
-          }
-
           // Apply weight filtering if weight is present
           if (statusUpdate.weight !== undefined) {
             statusUpdate.weight = filterWeight(statusUpdate.weight, weightFilterSettings)
@@ -390,15 +297,23 @@ export function useSerialConnection(): UseSerialConnectionReturn {
       }
     }
 
+    const loseLink = (reason: string): void => {
+      const { connectionError } = useConnectionStore.getState()
+      if (connectionError !== null) return
+      setConnectionError(reason)
+      useAlarmStore.getState().raise(APP_ALARMS.linkLost)
+    }
+
     const handleError = ({ path, error }: { path: string; error: string }) => {
       console.error(`Serial error on ${path}:`, error)
-      setConnectionError(error)
-      setError(error)
       addSerialData(`ERROR: ${error}`)
-      toast.error(error, {
-        duration: 5000,
-        description: 'Error de comunicación serial',
-      })
+      if (useControllerStateStore.getState().isSynced) {
+        loseLink(error)
+      } else {
+        // The port never worked, so go back to choosing one
+        setConnected(false)
+        setConnectionError(`No se pudo abrir el puerto: ${error}`)
+      }
     }
 
     const removeDataListener = window.serial.onData(handleData)
@@ -406,12 +321,16 @@ export function useSerialConnection(): UseSerialConnectionReturn {
 
     // Connection health monitoring
     const healthCheckInterval = setInterval(() => {
-      const { isConnected, lastMessageTime } = useConnectionStore.getState()
-      if (isConnected) {
-        const timeSinceLastMessage = Date.now() - lastMessageTime
-        if (timeSinceLastMessage > 5000) {
-          setConnectionError('Sin datos recibidos por 5 segundos')
-        }
+      const { isConnected, lastMessageTime, selectedPort } = useConnectionStore.getState()
+      if (!isConnected) return
+      if (Date.now() - lastMessageTime > LINK_TIMEOUT_MS) {
+        loseLink('Sin datos de la máquina')
+      }
+      // Ask what the machine is doing until it answers. It may already be running.
+      if (!useControllerStateStore.getState().isSynced) {
+        window.serial
+          .write({ path: selectedPort, data: StatusCommand.STATUS + '\n' })
+          .catch((error) => console.error('Error al consultar estado:', error))
       }
     }, 1000)
 
@@ -429,9 +348,7 @@ export function useSerialConnection(): UseSerialConnectionReturn {
     setElevator,
     setTimeouts,
     updateFromSystemStatus,
-    setError,
-    setRunning,
-    setPaused,
+    setConnected,
   ])
 
   return {

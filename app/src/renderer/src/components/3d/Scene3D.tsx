@@ -7,7 +7,6 @@ import { SystemStatus } from '../../types'
 import { Background360 } from './Background360'
 import { CameraController } from './CameraController'
 import { ElevatorIndicators } from './ElevatorIndicators'
-import { FloatingCards } from './FloatingCards'
 import { LEDStripVisualization } from './LEDStripVisualization'
 import { Lighting } from './Lighting'
 import { MachineModel } from './MachineModel'
@@ -33,7 +32,7 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
 
   if (!canRender) {
     return (
-      <div className="text-muted-foreground flex h-dvh items-center justify-center p-8 text-center">
+      <div className="text-muted-foreground flex h-full items-center justify-center p-8 text-center">
         No se puede mostrar la vista 3D: WebGL no está disponible. Los controles funcionan igual.
       </div>
     )
@@ -41,7 +40,7 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
 
   return (
     <div
-      className="relative z-10 h-dvh w-full overflow-hidden rounded-lg"
+      className="relative h-full w-full overflow-hidden"
       style={{
         background: SCENE_COLORS.background.gradient.from, // Simple fallback color
       }}
@@ -83,9 +82,6 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
             sphereRef={elevatorIndicatorRef}
             lightRef={elevatorLightRef}
           />
-
-          {/* 3D Floating Cards */}
-          <FloatingCards modelPosition={[-1.5, 6.5, -6.5]} modelScale={15} />
 
           {/* LED Strip around machine */}
           <LEDStripVisualization modelPosition={[-1.05, 6.55, -6.5]} modelScale={15} />

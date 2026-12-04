@@ -20,9 +20,7 @@ const sendSerial = async (command: string): Promise<boolean> => {
 
   if (!isConnected || !selectedPort) {
     console.error('Not connected to serial port')
-    toast.error('No conectado al puerto serial', {
-      duration: 3000,
-    })
+    toast.error('No hay conexión con la máquina')
     return false
   }
 

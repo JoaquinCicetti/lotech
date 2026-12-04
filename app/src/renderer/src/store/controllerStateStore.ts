@@ -1,3 +1,4 @@
+import { StopRequest } from '@renderer/machine/status'
 import {
   CapStatus,
   DosingStatus,
@@ -10,12 +11,20 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 
 export interface ControllerStore {
+  /** The controller has answered a status query since connecting */
+  isSynced: boolean
   machineState: MachineState
-  isRunning: boolean
   isPaused: boolean
-  error: string | null
+  /** START was sent and the machine has not left the start stage yet */
+  startPending: boolean
+  /** The controller gave up on the batch and waits for a reset */
+  hasFault: boolean
   physicalRestrictions: boolean
   isEmergencyStopped: boolean
+  /** The button on the machine is still pressed */
+  emergencyButtonHeld: boolean
+  /** A stop sent from the app that the controller has not confirmed */
+  stopRequest: StopRequest
 
   sensorReadings: {
     loadCell: number
@@ -41,13 +50,11 @@ export interface ControllerStore {
 
   updateFromSystemStatus: (status: Partial<SystemStatus>) => void
   setMachineState: (state: MachineState) => void
-  setRunning: (running: boolean) => void
-  setPaused: (paused: boolean) => void
-  setError: (error: string | null) => void
-  setPhysicalRestrictions: (enabled: boolean) => void
-  setEmergencyStopped: (stopped: boolean) => void
   updateSensorReading: (sensor: string, value: number) => void
+  /** The controller finished a reset. Sensors keep their last reading. */
   resetState: () => void
+  /** Forget everything: nothing is known about a machine until it reports. */
+  clearForConnection: () => void
 }
 
 const INITIAL_HARDWARE: HardwareStatus = {
@@ -72,11 +79,14 @@ const INITIAL_SENSORS = {
 export const useControllerStateStore = create<ControllerStore>()(
   subscribeWithSelector((set) => ({
     machineState: MachineState.INICIO,
-    isRunning: false,
+    isSynced: false,
     isPaused: false,
-    error: null,
+    startPending: false,
+    hasFault: false,
     physicalRestrictions: true,
     isEmergencyStopped: false,
+    emergencyButtonHeld: false,
+    stopRequest: 'none',
 
     sensorReadings: INITIAL_SENSORS,
     hardwareStatus: INITIAL_HARDWARE,
@@ -155,11 +165,6 @@ export const useControllerStateStore = create<ControllerStore>()(
       }),
 
     setMachineState: (machineState) => set({ machineState }),
-    setRunning: (isRunning) => set({ isRunning }),
-    setPaused: (isPaused) => set({ isPaused }),
-    setError: (error) => set({ error }),
-    setPhysicalRestrictions: (physicalRestrictions) => set({ physicalRestrictions }),
-    setEmergencyStopped: (isEmergencyStopped) => set({ isEmergencyStopped }),
 
     updateSensorReading: (sensor, value) =>
       set((state) => ({
@@ -172,10 +177,27 @@ export const useControllerStateStore = create<ControllerStore>()(
     resetState: () =>
       set({
         machineState: MachineState.INICIO,
-        isRunning: false,
         isPaused: false,
-        error: null,
+        startPending: false,
+        hasFault: false,
         isEmergencyStopped: false,
+        stopRequest: 'none',
+        hardwareStatus: INITIAL_HARDWARE,
+        pillCount: 0,
+        stateProgress: null,
+      }),
+
+    clearForConnection: () =>
+      set({
+        isSynced: false,
+        machineState: MachineState.INICIO,
+        isPaused: false,
+        startPending: false,
+        hasFault: false,
+        physicalRestrictions: true,
+        isEmergencyStopped: false,
+        emergencyButtonHeld: false,
+        stopRequest: 'none',
         sensorReadings: INITIAL_SENSORS,
         hardwareStatus: INITIAL_HARDWARE,
         pillCount: 0,

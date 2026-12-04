@@ -238,8 +238,12 @@ export const ConnectionOverlay: React.FC<ConnectionOverlayProps> = (props) => {
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <Select value={selected} onValueChange={onSelectPort}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Seleccionar puerto..." />
+              <SelectTrigger className="w-full" aria-label="Puerto">
+                <SelectValue
+                  placeholder={
+                    ports.length > 0 ? 'Seleccionar puerto' : 'Conecte la máquina por USB…'
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {ports.map((port) => (
@@ -269,7 +273,14 @@ export const ConnectionOverlay: React.FC<ConnectionOverlayProps> = (props) => {
             Conectar
           </Button>
 
-          {error && <div className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+          {error && (
+            <div
+              role="alert"
+              className="bg-destructive text-destructive-foreground rounded-md p-3 text-sm"
+            >
+              {error}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
