@@ -1,5 +1,4 @@
 import { isValidMachineState } from '@renderer/constants/states'
-import { toast } from 'sonner'
 import { SystemStatus } from '../types'
 import {
   CapStatus,
@@ -130,7 +129,11 @@ export class SerialMessageParser {
 
     // ELEVATOR: Position updates
     if (cleanLine.startsWith(CommandPrefix.ELEVATOR)) {
-      const position = cleanLine.substring(CommandPrefix.ELEVATOR.length).trim()
+      // Movement is announced with its speed: "ELEVATOR:UP - SPEED:800"
+      const movement = /^ELEVATOR:(UP|DOWN) - SPEED/.exec(cleanLine)
+      const position = movement
+        ? `MOVING_${movement[1]}`
+        : cleanLine.substring(CommandPrefix.ELEVATOR.length).trim()
 
       if (position === ElevatorStatus.BLOCKED_TOP || position === ElevatorStatus.BLOCKED_BOTTOM) {
         return null
@@ -210,16 +213,6 @@ export class SerialMessageParser {
     // GRINDER: Motor status
     if (cleanLine.startsWith(CommandPrefix.GRINDER)) {
       const status = cleanLine.substring(CommandPrefix.GRINDER.length).trim()
-
-      // Handle safety block message
-      if (status === 'BLOCKED_NOT_AT_TOP') {
-        console.error('⚠️ GRINDER BLOCKED: Elevator must be at TOP position')
-        toast.error('Molino bloqueado: El elevador debe estar ARRIBA', {
-          duration: 5000,
-          id: 'grinder-safety-block',
-        })
-        return null
-      }
 
       // Only ON, ON:UNSAFE and OFF carry the motor state. The firmware follows them
       // with diagnostics such as START_PIN_STATE:1, which must not turn it off.
@@ -337,7 +330,7 @@ export class SerialMessageParser {
     if (cleanLine.startsWith(CommandPrefix.EMERGENCY)) {
       const status = cleanLine.substring(CommandPrefix.EMERGENCY.length).trim()
 
-      if (status === 'BUTTON_PRESSED' || status === 'ACTIVATED') {
+      if (['BUTTON_PRESSED', 'ACTIVATED', 'BLOCKED_START'].includes(status)) {
         return { isEmergencyStopped: true }
       }
 
@@ -420,8 +413,8 @@ export class SerialMessageParser {
     if (line.startsWith(CommandPrefix.ELEVATOR)) {
       const content = line.substring(CommandPrefix.ELEVATOR.length)
 
-      // Skip position updates (UP, DOWN, MOVING_UP, etc)
-      if (!content.includes(':')) {
+      // Anything else, such as "UP - SPEED:800", reports movement
+      if (!content.startsWith('speed:')) {
         return null
       }
 

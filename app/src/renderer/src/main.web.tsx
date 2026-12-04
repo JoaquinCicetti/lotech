@@ -13,7 +13,6 @@ window.file = browserFile
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    <SimulatorPanel serial={serial} />
+    <App sceneOverlay={<SimulatorPanel serial={serial} />} />
   </StrictMode>
 )

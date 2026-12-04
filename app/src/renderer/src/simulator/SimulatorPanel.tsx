@@ -1,13 +1,12 @@
 import { Button } from '@renderer/components/ui/button'
 import { Card } from '@renderer/components/ui/card'
+import { useMachine } from '@renderer/hooks/useMachine'
 import { cn } from '@renderer/lib/utils'
-import { resetSystem, setAutoMode, updateDosing } from '@renderer/serial/serialCommands'
-import { startBatch } from '@renderer/serial/startBatch'
+import { startBatch } from '@renderer/machine/actions'
+import { requestStatus, resetSystem, setAutoMode } from '@renderer/serial/serialCommands'
 import { useConnectionStore } from '@renderer/store/connectionStore'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
-import { useSettingsStore } from '@renderer/store/settingsStore'
-import { useUIStore } from '@renderer/store/uiStore'
-import { AppMode, MachineState } from '@renderer/types'
+import { MachineState } from '@renderer/types'
 import { BookOpen, ChevronDown, FlaskConical, Github, Play } from 'lucide-react'
 import React, { useState } from 'react'
 import { BrowserSerial, SIMULATOR_PORT } from './browserSerial'
@@ -38,8 +37,7 @@ interface SimulatorPanelProps {
 export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
   const { serial } = props
   const isConnected = useConnectionStore((state) => state.isConnected)
-  const isRunning = useControllerStateStore((state) => state.isRunning)
-  const sidebarOpen = useUIStore((state) => state.showSettings)
+  const { can } = useMachine()
 
   const [isOpen, setIsOpen] = useState(() => window.innerWidth >= 1024)
   const [speed, setSpeed] = useState(1)
@@ -59,31 +57,28 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
     FAULTS.forEach(({ id }) => changeFault(id, false))
 
     if (!useConnectionStore.getState().isConnected) {
+      useControllerStateStore.getState().clearForConnection()
       await serial.open({ path: SIMULATOR_PORT, baudRate: 115200 })
       const connection = useConnectionStore.getState()
       connection.setSelectedPort(SIMULATOR_PORT)
       connection.setConnectionError(null)
       connection.setLastMessageTime(Date.now())
       connection.setConnected(true)
+      await requestStatus()
     }
 
     const machine = useControllerStateStore.getState()
     if (
       machine.machineState !== MachineState.INICIO ||
       machine.isEmergencyStopped ||
-      machine.error
+      machine.hasFault
     ) {
       await resetSystem()
-      machine.resetState()
     }
 
-    useUIStore.getState().setMode(AppMode.AUTO)
     await setAutoMode()
 
-    const settings = useSettingsStore.getState()
-    settings.updateDosing('lotSize', DEMO_LOT_SIZE)
-    await updateDosing(settings.dosing.wheelDivisions, DEMO_LOT_SIZE, settings.dosing.motorSpeed)
-    startBatch('DEMO')
+    await startBatch('DEMO', DEMO_LOT_SIZE)
   }
 
   const links = (
@@ -103,10 +98,7 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
 
   if (!isConnected) {
     return (
-      <Card
-        lang="en"
-        className="bg-background/80 fixed inset-x-4 bottom-4 z-40 mx-auto max-w-lg gap-3 p-4 backdrop-blur-md"
-      >
+      <Card lang="en" className="bg-card fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg p-4">
         <p className="text-sm">
           <strong>Online simulator.</strong> This is the real Lotech app, connected to a simulated
           machine. Nothing to install, and no hardware involved.
@@ -125,9 +117,8 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
     <Card
       lang="en"
       className={cn(
-        'bg-background/80 fixed top-28 right-2 z-40 w-60 gap-0 p-0 shadow-lg backdrop-blur-md lg:top-20 lg:right-auto lg:left-4',
-        !isOpen && 'w-auto',
-        sidebarOpen && 'hidden'
+        'bg-card absolute top-3 left-3 z-20 w-56 rounded-md shadow-lg',
+        !isOpen && 'w-auto'
       )}
     >
       <button
@@ -144,7 +135,7 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
 
       {isOpen && (
         <div className="space-y-3 px-3 pb-3">
-          <Button size="sm" className="w-full" onClick={runDemo} disabled={isRunning}>
+          <Button size="sm" className="w-full" onClick={runDemo} disabled={can.pause || can.resume}>
             <Play /> Run a demo batch
           </Button>
 

@@ -44,6 +44,13 @@ function createWindow(): void {
       }
     })
 
+    // Unplugging the cable closes the port without an 'error' event
+    port.on('close', (err?: { disconnected?: boolean } | null) => {
+      if (!err?.disconnected) return
+      delete ports[path]
+      mainWindow.webContents.send('serial:error', { path, error: 'Cable desconectado' })
+    })
+
     port.on('open', () => {
       console.log('Serial port opened successfully')
     })
@@ -100,7 +107,7 @@ function createWindow(): void {
   ipcMain.handle('serial:close', (_e, path) => {
     const p = ports[path]
     if (p) {
-      p.close()
+      if (p.isOpen) p.close()
       delete ports[path]
       delete messageBuffers[path]
     }
@@ -111,11 +118,11 @@ function createWindow(): void {
   ipcMain.handle('file:saveDialog', async (_e, { content, defaultFilename }) => {
     try {
       const result = await dialog.showSaveDialog(mainWindow, {
-        title: 'Save Cycle Data',
+        title: 'Guardar reporte del lote',
         defaultPath: defaultFilename || `lotech_cycle_${Date.now()}.csv`,
         filters: [
-          { name: 'CSV Files', extensions: ['csv'] },
-          { name: 'All Files', extensions: ['*'] },
+          { name: 'Archivos CSV', extensions: ['csv'] },
+          { name: 'Todos los archivos', extensions: ['*'] },
         ],
       })
 

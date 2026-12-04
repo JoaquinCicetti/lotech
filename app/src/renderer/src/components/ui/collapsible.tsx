@@ -23,7 +23,8 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
     <div className={cn('border-border/50 border-b', className)}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="hover:bg-accent/50 flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors"
+        aria-expanded={isOpen}
+        className="hover:bg-muted focus-visible:ring-foreground flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
       >
         <div className="flex items-center gap-3">
           {icon && <span className="text-muted-foreground flex-shrink-0">{icon}</span>}
@@ -42,7 +43,8 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
           isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         )}
       >
-        <div className="overflow-hidden">
+        {/* inert keeps closed sections out of the tab order */}
+        <div className="overflow-hidden" inert={!isOpen}>
           <div className="space-y-3 px-3 pb-4">{children}</div>
         </div>
       </div>

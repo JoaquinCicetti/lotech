@@ -1,132 +1,172 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
+import { CameraSelector } from './components/3d/CameraSelector'
+import { Scene3D } from './components/3d/Scene3D'
 import { ConnectionOverlay } from './components/ConnectionOverlay'
-import { Dashboard3D } from './components/Dashboard3D'
-import { EmergencyStopOverlay } from './components/EmergencyStopOverlay'
-import { FloatingActionBar } from './components/FloatingActionBar'
-import { Layout } from './components/Layout'
-import { LeftSidebar } from './components/LeftSidebar'
-import { RightPanel } from './components/RightPanel'
+import { Console } from './components/Console'
+import { ControlBar } from './components/ControlBar'
+import { Header } from './components/Header'
+import { ManualPanel } from './components/ManualPanel'
+import { AlarmPanel } from './components/panels/AlarmPanel'
+import { SettingsPanel } from './components/panels/SettingsPanel'
+import { ReadingsRail } from './components/ReadingsRail'
+import { SidePanel } from './components/SidePanel'
+import { StatusBanner } from './components/StatusBanner'
 import { Toaster } from './components/ui/toaster'
+import { useMachine } from './hooks/useMachine'
 import { useTheme } from './hooks/useTheme'
+import { cn } from './lib/utils'
 import { useSerialConnection } from './serial'
 import { useCameraStore } from './store/cameraStore'
 import { useConnectionStore } from './store/connectionStore'
 import { useControllerStateStore } from './store/controllerStateStore'
 import { usePillTrackingStore } from './store/pillTrackingStore'
 import { useUIStore } from './store/uiStore'
+import { AppMode } from './types'
 
-// DEBUG: Uncomment to simulate elevator movement without hardware
-// import { startElevatorSimulation } from './debug/elevatorSimulation'
+const PORT_POLL_MS = 3000
 
-function App(): React.JSX.Element {
-  // Initialize theme
+interface AppProps {
+  /** Extra controls over the 3D view. The web simulator uses this. */
+  sceneOverlay?: React.ReactNode
+}
+
+function App({ sceneOverlay }: AppProps): React.JSX.Element {
   useTheme()
 
   const { ports, selectedPort, setPorts, setSelectedPort } = useConnectionStore()
   const { machineState, pillCount, currentWeight, sensorReadings, hardwareStatus } =
     useControllerStateStore()
-  const { showSettings, setShowSettings, showConsole, setShowConsole } = useUIStore()
+  const { openPanel, closePanel, currentMode } = useUIStore()
   const { connect, disconnect, sendCommand, isConnected, connectionError } = useSerialConnection()
   const { recoverFromStorage } = usePillTrackingStore()
   const { setPreset } = useCameraStore()
+  const { linkLost } = useMachine().snapshot
 
-  // Wrap disconnect to close sidebar
-  const handleDisconnect = async () => {
+  const handleDisconnect = async (): Promise<void> => {
     await disconnect()
-    setShowSettings(false)
+    closePanel()
   }
-
-  // Auto-close sidebar when disconnected
-  useEffect(() => {
-    if (!isConnected && showSettings) {
-      setShowSettings(false)
-    }
-  }, [isConnected, showSettings, setShowSettings])
+  const reconnect = async (): Promise<void> => {
+    await window.serial.close(selectedPort)
+    await connect()
+  }
 
   // Animate camera to isometric when connecting, back to free when disconnecting
   useEffect(() => {
-    if (isConnected) {
-      setPreset('isometric')
-    } else {
-      setPreset('free')
-    }
+    setPreset(isConnected ? 'isometric' : 'free')
   }, [isConnected, setPreset])
 
-  // useEffect(() => {
-  //   startElevatorSimulation()
-  // }, [])
-  // Load ports on mount and check for recovered data
+  // Keep looking for ports, so the cable can be plugged in after opening the app
   useEffect(() => {
-    window.serial.list().then(setPorts)
-
-    // Check for recovered tracking data
-    const checkRecoveredData = () => {
-      const state = usePillTrackingStore.getState()
-      if (state.currentCycle && !state.hasRecoveredData) {
-        recoverFromStorage()
-        toast.info(
-          `Datos recuperados para el lote "${state.currentCycle.lotNumber}" con ${state.currentCycle.totalPills} píldoras`,
-          { duration: 5000 }
-        )
-      }
+    if (isConnected) return
+    const refresh = (): void => {
+      window.serial
+        .list()
+        .then(setPorts)
+        .catch((error) => console.error('Error al listar puertos:', error))
     }
+    refresh()
+    const interval = setInterval(refresh, PORT_POLL_MS)
+    return () => clearInterval(interval)
+  }, [isConnected, setPorts])
 
+  useEffect(() => {
     // Small delay to ensure store is hydrated from localStorage
-    setTimeout(checkRecoveredData, 100)
-  }, [setPorts, recoverFromStorage])
+    const timer = setTimeout(() => {
+      const state = usePillTrackingStore.getState()
+      if (!state.currentCycle || state.hasRecoveredData) return
+      recoverFromStorage()
+      toast.info(
+        `Se recuperó el lote "${state.currentCycle.lotNumber}", con ${state.currentCycle.totalPills} pastillas.`
+      )
+    }, 100)
+    return () => clearTimeout(timer)
+  }, [recoverFromStorage])
 
-  // Main application UI - Always show scene
+  const sceneFilter = !isConnected
+    ? 'blur(8px) brightness(0.65)'
+    : linkLost
+      ? 'grayscale(1) brightness(0.45)'
+      : undefined
+
   return (
-    <>
-      <Layout
-        leftSidebar={<LeftSidebar onConnect={connect} onDisconnect={handleDisconnect} />}
-        rightSidebar={<RightPanel onSendCommand={sendCommand} />}
-        showLeftSidebar={showSettings}
-        showRightSidebar={showConsole}
-        onToggleLeftSidebar={() => setShowSettings(!showSettings)}
-        onToggleRightSidebar={() => setShowConsole(!showConsole)}
-        isConnected={isConnected}
-      >
-        <div className="h-full items-center overflow-auto">
+    <div className="bg-background fixed inset-0 flex flex-col overflow-hidden">
+      {isConnected && (
+        <>
+          <Header />
+          <StatusBanner onReconnect={reconnect} />
+        </>
+      )}
+
+      <main className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
+        {isConnected && currentMode === AppMode.MANUAL && <ManualPanel />}
+
+        <div
+          className={cn(
+            'relative min-h-0 min-w-0 flex-1 max-lg:order-first',
+            // On a phone the view is small, so let panels cover the readings too
+            openPanel && 'max-lg:static'
+          )}
+        >
           <div
-            className="h-full transition-all duration-700 ease-out"
-            style={{
-              filter: isConnected ? 'blur(0px) brightness(1)' : 'blur(8px) brightness(0.65)',
-              willChange: 'filter',
-              transform: 'translateZ(0)',
-            }}
+            // Isolated, so the labels drawn on the 3D view stay below the panels
+            className="absolute inset-0 isolate transition-[filter] duration-700"
+            style={{ filter: sceneFilter }}
           >
-            <Dashboard3D
+            <Scene3D
+              isConnected={isConnected}
               systemStatus={{
                 state: machineState,
-                pillCount: pillCount,
+                pillCount,
                 weight: currentWeight,
                 sensors: sensorReadings,
                 hardware: hardwareStatus,
               }}
-              onSendCommand={sendCommand}
-              isConnected={isConnected}
             />
           </div>
+          {isConnected && linkLost && (
+            <p className="bg-card absolute top-1/2 left-1/2 z-10 -translate-x-1/2 rounded-md border px-4 py-2 font-semibold">
+              Última posición conocida
+            </p>
+          )}
+          {isConnected && <CameraSelector />}
+          {sceneOverlay}
 
-          {/* Connection overlay when not connected */}
-          {!isConnected && (
-            <ConnectionOverlay
-              ports={ports}
-              selected={selectedPort}
-              onSelectPort={setSelectedPort}
-              onConnect={connect}
-              error={connectionError}
-              isConnected={isConnected}
-            />
+          {isConnected && openPanel === 'alarms' && (
+            <SidePanel title="Alarmas" onClose={closePanel}>
+              <AlarmPanel />
+            </SidePanel>
+          )}
+          {isConnected && openPanel === 'settings' && (
+            <SidePanel title="Configuración" onClose={closePanel}>
+              <SettingsPanel onDisconnect={handleDisconnect} />
+            </SidePanel>
+          )}
+          {isConnected && openPanel === 'log' && (
+            <SidePanel title="Registro técnico" onClose={closePanel}>
+              <Console onSendCommand={sendCommand} />
+            </SidePanel>
           )}
         </div>
-      </Layout>
-      {isConnected && <FloatingActionBar />}
-      {isConnected && <EmergencyStopOverlay />}
+
+        {isConnected && <ReadingsRail />}
+
+        {!isConnected && (
+          <ConnectionOverlay
+            ports={ports}
+            selected={selectedPort}
+            onSelectPort={setSelectedPort}
+            onConnect={connect}
+            error={connectionError}
+            isConnected={isConnected}
+          />
+        )}
+      </main>
+
+      {isConnected && <ControlBar />}
       <Toaster />
-    </>
+    </div>
   )
 }
 
