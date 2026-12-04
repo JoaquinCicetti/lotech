@@ -1,13 +1,10 @@
 import { useGLTF } from '@react-three/drei'
-import { useControllerStateStore } from '@renderer/store/controllerStateStore'
-import { useSettingsStore } from '@renderer/store/settingsStore'
 import type { SystemStatus } from '@renderer/types'
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { Group } from 'three'
 import { AnimationController } from './AnimationController'
-import { calculateElevatorPosition } from './animation/animationUtils'
-import { ELEVATOR_MAX_HEIGHT } from './animation/constants'
+import { MODEL_SCALE } from './animation/constants'
 
 // const MODEL_URL = '/model.glb'
 const MODEL_URL = new URL('../../assets/model.glb', import.meta.url).href
@@ -34,9 +31,6 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
   const solenoidRef = useRef<THREE.Object3D>(null!)
   const loadCellRef = useRef<THREE.Object3D>(null!)
 
-  const { sensorReadings } = useControllerStateStore()
-  const { proximity } = useSettingsStore()
-
   useEffect(() => {
     elevatorRef.current = nodes['Body3005']
     containerRef.current = nodes['Frasco_FINAL_ABSOLUTO_318_v5']
@@ -46,32 +40,11 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
     capperRef.current = nodes['Body1048']
     solenoidRef.current = nodes['Body1020']
     loadCellRef.current = nodes['Body1051']
-
-    // Initialize elevator position immediately if we have sensor data
-    if (
-      sensorReadings.proximityDistance > 0 &&
-      proximity.minProximity > 0 &&
-      proximity.maxProximity > 0
-    ) {
-      const initialPosition = calculateElevatorPosition({
-        proximityDistance: sensorReadings.proximityDistance,
-        minProximity: proximity.minProximity,
-        maxProximity: proximity.maxProximity,
-        maxHeight: ELEVATOR_MAX_HEIGHT,
-      })
-
-      if (elevatorRef.current) {
-        elevatorRef.current.position.y = initialPosition
-      }
-      if (containerRef.current) {
-        containerRef.current.position.z = -initialPosition
-      }
-    }
-  }, [nodes, sensorReadings.proximityDistance, proximity.minProximity, proximity.maxProximity])
+  }, [nodes])
 
   return (
     <group ref={groupRef} position={position}>
-      <primitive object={scene} scale={[15, 15, 15]} />
+      <primitive object={scene} scale={MODEL_SCALE} />
       <AnimationController
         systemStatus={systemStatus}
         elevatorRef={elevatorRef}
