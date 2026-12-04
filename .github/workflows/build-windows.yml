@@ -4,6 +4,10 @@ permissions:
 on:
   push:
     branches: [main]
+    # Each run publishes a release and announces it, so skip docs-only changes.
+    paths:
+      - 'app/**'
+      - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 
 jobs:
