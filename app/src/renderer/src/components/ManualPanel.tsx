@@ -37,7 +37,7 @@ export const ManualPanel: React.FC = () => {
   return (
     <section
       aria-label="Control manual"
-      className="bg-card shrink-0 space-y-4 overflow-y-auto border-r p-4 max-lg:max-h-[40%] max-lg:border-t lg:w-72"
+      className="bg-card h-full space-y-4 overflow-y-auto border-r p-4 max-lg:border-t lg:w-72"
     >
       <div>
         <h2 className="font-semibold">Control manual</h2>

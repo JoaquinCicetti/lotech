@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // The same file the app uses, so the two always show the same machine
 import modelUrl from '../../../../app/src/renderer/src/assets/model.glb?url'
 
-import { createShell } from './shell'
+import { createShell } from '../../../../app/src/renderer/src/components/3d/coverShell'
 import { createStars } from './stars'
 
 // Everything here is in millimetres, with Y up, like the machine's own drawings.
@@ -158,7 +158,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   // Separates the machine from the dark behind it
   const rim = new THREE.DirectionalLight('#7fcbf3', 2.2)
   rim.position.set(-420, 260, -380)
-  const shell = await createShell(WHEEL)
+  const shell = await createShell()
   const stars = createStars()
   scene.add(rim, model, shell.group)
 

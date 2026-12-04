@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { CameraSelector } from './components/3d/CameraSelector'
 import { Scene3D } from './components/3d/Scene3D'
 import { ConnectionOverlay } from './components/ConnectionOverlay'
 import { Console } from './components/Console'
 import { ControlBar } from './components/ControlBar'
+import { Fold } from './components/Fold'
 import { Header } from './components/Header'
 import { ManualPanel } from './components/ManualPanel'
 import { AlarmPanel } from './components/panels/AlarmPanel'
@@ -42,6 +43,7 @@ function App({ sceneOverlay }: AppProps): React.JSX.Element {
   const { recoverFromStorage } = usePillTrackingStore()
   const { setPreset } = useCameraStore()
   const { linkLost } = useMachine().snapshot
+  const frameRef = useRef<HTMLDivElement>(null)
 
   const handleDisconnect = async (): Promise<void> => {
     await disconnect()
@@ -91,7 +93,26 @@ function App({ sceneOverlay }: AppProps): React.JSX.Element {
       : undefined
 
   return (
-    <div className="bg-background fixed inset-0 flex flex-col overflow-hidden">
+    <div className="bg-background fixed inset-0 isolate flex flex-col overflow-hidden">
+      {/* Behind everything and always the size of the window. See ViewFrame. */}
+      <div
+        // Isolated, so the labels drawn on the 3D view stay below the panels
+        className="absolute inset-0 isolate -z-10 transition-[filter] duration-700"
+        style={{ filter: sceneFilter }}
+      >
+        <Scene3D
+          frameRef={frameRef}
+          isConnected={isConnected}
+          systemStatus={{
+            state: machineState,
+            pillCount,
+            weight: currentWeight,
+            sensors: sensorReadings,
+            hardware: hardwareStatus,
+          }}
+        />
+      </div>
+
       {isConnected && (
         <>
           <Header />
@@ -99,32 +120,24 @@ function App({ sceneOverlay }: AppProps): React.JSX.Element {
         </>
       )}
 
-      <main className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
-        {isConnected && currentMode === AppMode.MANUAL && <ManualPanel />}
+      <main className="pointer-events-none relative flex min-h-0 flex-1 flex-col lg:flex-row [&>*]:pointer-events-auto">
+        <Fold
+          open={isConnected && currentMode === AppMode.MANUAL}
+          sidewaysFrom="lg"
+          className="shrink-0 max-lg:max-h-[40%]"
+        >
+          <ManualPanel />
+        </Fold>
 
         <div
+          ref={frameRef}
+          // Lets the mouse through to the 3D view, except on what is drawn over it
           className={cn(
-            'relative min-h-0 min-w-0 flex-1 max-lg:order-first',
+            'pointer-events-none! relative min-h-0 min-w-0 flex-1 max-lg:order-first [&>*]:pointer-events-auto',
             // On a phone the view is small, so let panels cover the readings too
             openPanel && 'max-lg:static'
           )}
         >
-          <div
-            // Isolated, so the labels drawn on the 3D view stay below the panels
-            className="absolute inset-0 isolate transition-[filter] duration-700"
-            style={{ filter: sceneFilter }}
-          >
-            <Scene3D
-              isConnected={isConnected}
-              systemStatus={{
-                state: machineState,
-                pillCount,
-                weight: currentWeight,
-                sensors: sensorReadings,
-                hardware: hardwareStatus,
-              }}
-            />
-          </div>
           {isConnected && linkLost && (
             <p className="bg-card absolute top-1/2 left-1/2 z-10 -translate-x-1/2 rounded-md border px-4 py-2 font-semibold">
               Última posición conocida

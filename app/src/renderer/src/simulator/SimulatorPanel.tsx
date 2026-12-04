@@ -6,6 +6,7 @@ import { startBatch } from '@renderer/machine/actions'
 import { requestStatus, resetSystem, setAutoMode } from '@renderer/serial/serialCommands'
 import { useConnectionStore } from '@renderer/store/connectionStore'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
+import { CoverView, useCoverStore } from '@renderer/store/coverStore'
 import { MachineState } from '@renderer/types'
 import { BookOpen, ChevronDown, FlaskConical, Github, Play } from 'lucide-react'
 import React, { useState } from 'react'
@@ -18,6 +19,11 @@ const DOCS_URL = '../guide/simulator.html'
 
 const DEMO_LOT_SIZE = 3
 const SPEEDS = [1, 2, 4]
+const COVER_VIEWS: { id: CoverView; label: string }[] = [
+  { id: 'closed', label: 'Con' },
+  { id: 'clear', label: 'Clara' },
+  { id: 'off', label: 'Sin' },
+]
 const NO_FAULTS: Faults = {
   elevatorJammed: false,
   loadCellUnplugged: false,
@@ -38,6 +44,7 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
   const { serial } = props
   const isConnected = useConnectionStore((state) => state.isConnected)
   const { can } = useMachine()
+  const { view: coverView, setView: setCoverView } = useCoverStore()
 
   const [isOpen, setIsOpen] = useState(() => window.innerWidth >= 1024)
   const [speed, setSpeed] = useState(1)
@@ -151,6 +158,24 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
                   className="flex-1"
                 >
                   {value}x
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div role="group" aria-label="Cubierta">
+            <p className="text-muted-foreground mb-1 text-xs">Cubierta (ilustrativa)</p>
+            <div className="flex gap-1">
+              {COVER_VIEWS.map(({ id, label }) => (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant={coverView === id ? 'default' : 'secondary'}
+                  aria-pressed={coverView === id}
+                  onClick={() => setCoverView(id)}
+                  className="flex-1 px-1"
+                >
+                  {label}
                 </Button>
               ))}
             </div>

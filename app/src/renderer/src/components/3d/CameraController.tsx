@@ -105,7 +105,15 @@ export const CameraController: React.FC<CameraControllerProps> = (props) => {
 
   return (
     <>
-      <PerspectiveCamera makeDefault position={[9, 11, -15]} fov={50} near={0.1} far={1000} />
+      {/* ViewFrame sets the proportions */}
+      <PerspectiveCamera
+        makeDefault
+        manual
+        position={[9, 11, -15]}
+        fov={50}
+        near={0.1}
+        far={1000}
+      />
       <OrbitControls
         ref={orbitControlsRef}
         target={[2, 7.8, -7.5]}

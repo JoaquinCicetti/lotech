@@ -10,6 +10,7 @@ import { LEDStripVisualization } from './LEDStripVisualization'
 import { Lighting } from './Lighting'
 import { MachineModel } from './MachineModel'
 import { Room } from './Room'
+import { ViewFrame } from './ViewFrame'
 import { Workbench } from './Workbench'
 
 function hasWebGL(): boolean {
@@ -19,10 +20,12 @@ function hasWebGL(): boolean {
 interface Scene3DProps {
   systemStatus: SystemStatus
   isConnected?: boolean
+  /** The part of the window that the panels leave free */
+  frameRef: React.RefObject<HTMLElement | null>
 }
 
 export const Scene3D: React.FC<Scene3DProps> = (props) => {
-  const { systemStatus, isConnected = false } = props
+  const { systemStatus, isConnected = false, frameRef } = props
 
   // Refs for elevator indicator - shared between AnimationController and ElevatorIndicators
   const elevatorIndicatorRef = useRef<THREE.Mesh>(null)
@@ -60,6 +63,7 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
       >
         <Suspense fallback={null}>
           <CameraController autoRotate={false} />
+          <ViewFrame frameRef={frameRef} />
 
           <Lighting isConnected={isConnected} />
           <Room />

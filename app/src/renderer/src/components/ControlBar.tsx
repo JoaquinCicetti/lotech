@@ -10,6 +10,7 @@ import { AppMode } from '@renderer/types'
 import { Pause, Play, RotateCcw, X } from 'lucide-react'
 import React, { useState } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Fold } from './Fold'
 import { LotNumberDialog } from './LotNumberDialog'
 import { ProcessStepper } from './ProcessStepper'
 import { StopButton } from './StopButton'
@@ -26,13 +27,17 @@ export const ControlBar: React.FC = () => {
   const isAuto = snapshot.mode === AppMode.AUTO
 
   return (
-    <footer className="bg-card shrink-0 space-y-3 border-t p-3">
-      {isAuto && <ProcessStepper />}
+    <footer className="bg-card shrink-0 border-t p-3">
+      <Fold open={isAuto}>
+        <div className="pb-3">
+          <ProcessStepper />
+        </div>
+      </Fold>
 
       {/* The right side is reserved for the stop button, which floats above everything */}
-      <div className="flex min-h-16 flex-wrap items-center gap-2 md:pr-56 max-md:[&_svg]:hidden">
-        {isAuto && (
-          <div className="flex gap-2 max-md:w-full max-md:[&>*]:flex-1">
+      <div className="flex min-h-16 flex-wrap items-center md:pr-56 max-md:[&_svg]:hidden">
+        <Fold open={isAuto} sidewaysFrom="md" className="max-md:w-full">
+          <div className="flex gap-2 max-md:pb-2 md:pr-2 max-md:[&>*]:flex-1">
             <Button size="lg" disabled={!can.start} onClick={() => setIsStarting(true)}>
               <Play /> Iniciar lote
             </Button>
@@ -43,21 +48,25 @@ export const ControlBar: React.FC = () => {
               <Play /> Reanudar
             </Button>
           </div>
-        )}
-        <div className="flex min-h-16 items-center gap-2 max-md:mr-36 max-md:[&>*]:px-2.5">
-          {isAuto && (
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={!can.cancel}
-              onClick={() => setIsCancelling(true)}
-            >
-              <X /> Cancelar lote
-            </Button>
-          )}
+        </Fold>
+        <div className="flex min-h-16 items-center max-md:mr-36">
+          <Fold open={isAuto} sidewaysFrom="md">
+            <div className="pr-2">
+              <Button
+                size="lg"
+                variant="outline"
+                className="max-md:px-2.5"
+                disabled={!can.cancel}
+                onClick={() => setIsCancelling(true)}
+              >
+                <X /> Cancelar lote
+              </Button>
+            </div>
+          </Fold>
           <Button
             size="lg"
             variant={can.reset ? 'default' : 'outline'}
+            className="max-md:px-2.5"
             disabled={!can.reset}
             onClick={resetMachine}
           >
