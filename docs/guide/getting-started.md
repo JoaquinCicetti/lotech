@@ -12,16 +12,32 @@ You need Windows 10 or later, a free USB port, and the machine's Arduino Mega 25
 2. Connect the Arduino by USB.
 3. Open Lotech, choose the Arduino's port and press **Conectar**.
 
-The app is in Spanish. It starts in manual mode, where you can move each part on its own.
+The app is in Spanish. On connecting it asks the controller for its mode and stage, and shows those.
 
 ### Run a batch
 
 1. Load pills in the dosing wheel and put an empty jar on the elevator.
-2. Open the settings panel (top left) and set the batch size under **Rueda Dosificadora → Tamaño de Lote**.
-3. Switch to **Auto** and press **Iniciar**.
-4. Enter a batch number. The machine then runs on its own.
-5. When it finishes, the app asks where to save a CSV report with the weight of every pill.
-6. Remove the jar and press **Reiniciar Ciclo** before the next batch.
+2. Switch to **Auto** and press **Iniciar lote**.
+3. Enter the batch number and the number of pills, and confirm that you have checked the machine. It starts moving as soon as you press **Iniciar lote** again.
+4. When it finishes, the app asks where to save a CSV report with the weight of every pill.
+5. Remove the jar and press **Restablecer** before the next batch.
+
+### Read the screen
+
+- **The bar at the top** always says what the machine is doing and what to do next. Red means danger or a stop, amber means something is not normal, and blue means it is your turn.
+- **Alarms** stay under that bar until you press **Reconocer**. **Alarmas** keeps the history.
+- **The readings on the right** are replaced by dashes when the connection is lost, so old values are never shown as current.
+- **Settings** are locked while a batch is running.
+
+### Stop the machine
+
+**PARAR TODO** is always at the bottom right, even when a dialog is open. It depends on the computer and the USB cable, so it is not an emergency stop. In an emergency, use the button on the machine.
+
+After a stop, press **Restablecer**. This does not move the machine, and the stopped batch cannot be continued.
+
+### Move parts by hand
+
+In **Manual**, buttons marked ● move a part only while you hold them. The grinder stays on until you turn it off. Turning the protections off asks for confirmation and shows a warning until they are back on.
 
 ## From source
 
