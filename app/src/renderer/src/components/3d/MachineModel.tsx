@@ -7,6 +7,7 @@ import { MODEL_SCALE } from './animation/constants'
 import { AnimationController } from './AnimationController'
 import { Cover } from './Cover'
 import { JarLids } from './JarLids'
+import { LEDStripVisualization } from './LEDStripVisualization'
 import { Solenoids } from './Solenoids'
 
 // const MODEL_URL = '/model.glb'
@@ -56,6 +57,7 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
     <group ref={groupRef} position={position}>
       <primitive object={scene} scale={MODEL_SCALE} />
       <Cover />
+      <LEDStripVisualization />
       <Solenoids nodes={nodes} hardware={systemStatus.hardware} />
       <JarLids nodes={nodes} systemStatus={systemStatus} />
       <AnimationController

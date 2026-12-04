@@ -22,6 +22,10 @@ const RIGHT = -82
 /** The middle of the dosing wheel, which stays outside under a clear lid */
 const WHEEL = { x: -46.5, z: 159 }
 
+/** How far the light of one LED spreads in the plastic, in mm, and how bright it looks */
+const GLOW_REACH = 60
+const GLOW_STRENGTH = 0.3
+
 type Corner = [z: number, y: number, radius: number]
 
 const outline = (inset: number): Corner[] => [
@@ -75,13 +79,66 @@ const PANEL: THREE.ExtrudeGeometryOptions = {
   bevelSegments: 8,
 }
 
+/**
+ * Makes a material glow where lights behind it shine through, as white plastic does: bright
+ * and narrow next to each light, wide and faint further away.
+ */
+function spreadLight(
+  material: THREE.Material,
+  positions: THREE.Vector3[]
+): (colors: THREE.Color[], brightness: number) => void {
+  const uniforms = {
+    ledPositions: { value: positions },
+    ledColors: { value: positions.map(() => new THREE.Color(0)) },
+    ledBrightness: { value: 0 },
+  }
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShellPosition;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShellPosition = position;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vShellPosition;
+        uniform vec3 ledPositions[${positions.length}];
+        uniform vec3 ledColors[${positions.length}];
+        uniform float ledBrightness;`
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        if (ledBrightness > 0.0) {
+          vec3 glow = vec3(0.0);
+          for (int i = 0; i < ${positions.length}; i++) {
+            vec3 away = (vShellPosition - ledPositions[i]) / ${GLOW_REACH.toFixed(1)};
+            glow += ledColors[i] / pow(1.0 + dot(away, away), 1.5);
+          }
+          glow *= ledBrightness * ${GLOW_STRENGTH.toFixed(2)};
+          totalEmissiveRadiance += glow;
+          // In a lit room white paint would wash the colour out, so it takes some of it
+          float peak = max(glow.r, max(glow.g, glow.b));
+          diffuseColor.rgb *= mix(vec3(1.0), glow / max(peak, 0.0001), 0.75 * peak / (peak + 0.15));
+        }`
+      )
+  }
+  return (colors, brightness) => {
+    uniforms.ledColors.value = colors
+    uniforms.ledBrightness.value = brightness
+  }
+}
+
 export interface Shell {
   group: THREE.Group
+  /** One colour for each light given to createShell, and a brightness from 0 to 1 */
+  setLights: (colors: THREE.Color[], brightness: number) => void
   setOpacity: (opacity: number) => void
   dispose: () => void
 }
 
-export async function createShell(): Promise<Shell> {
+/** The lights are the positions of the LEDs inside, if their light should show through */
+export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> {
   const group = new THREE.Group()
 
   const walls = trace(new THREE.Shape(), outline(0))
@@ -97,6 +154,7 @@ export async function createShell(): Promise<Shell> {
     clearcoatRoughness: 0.3,
     transparent: true,
   })
+  const setLights = lights.length > 0 ? spreadLight(paint, lights) : () => {}
   // Drawn first and only into the depth buffer, so that the cover fades as one surface
   // and its inner walls never show through it
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false })
@@ -180,6 +238,7 @@ export async function createShell(): Promise<Shell> {
 
   return {
     group,
+    setLights,
     setOpacity(opacity) {
       group.visible = opacity > 0.002
       paint.opacity = opacity

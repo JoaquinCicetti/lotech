@@ -6,7 +6,6 @@ import * as THREE from 'three'
 import { SystemStatus } from '../../types'
 import { CameraController } from './CameraController'
 import { ElevatorIndicators } from './ElevatorIndicators'
-import { LEDStripVisualization } from './LEDStripVisualization'
 import { Lighting } from './Lighting'
 import { MachineModel } from './MachineModel'
 import { Room } from './Room'
@@ -83,9 +82,6 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
             sphereRef={elevatorIndicatorRef}
             lightRef={elevatorLightRef}
           />
-
-          {/* LED Strip around machine */}
-          <LEDStripVisualization modelPosition={[-1.05, 6.55, -6.5]} modelScale={15} />
         </Suspense>
       </Canvas>
 
