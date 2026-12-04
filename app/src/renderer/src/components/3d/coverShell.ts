@@ -45,6 +45,27 @@ const BAY: Corner[] = [
   [-53, 24, 14],
 ]
 
+/**
+ * The viewing window, in front of the grinder. This is its narrowest part: the round edge adds
+ * EDGE to every side, which makes it 38% of the width and 25% of the height at the face. It
+ * cannot be wider, or it would cut into the round edges of the cover itself.
+ */
+const VISOR: Corner[] = [
+  [51, 208, 8],
+  [51, 268, 8],
+  [-62, 268, 8],
+  [-62, 208, 8],
+]
+/** How far the visor lies behind the face, and its thickness */
+const VISOR_INSET = 2
+const VISOR_THICKNESS = 3
+
+/** Grows a rectangle like the two above to every side */
+const grow = (corners: Corner[], by: number): Corner[] => {
+  const middle = (corners[0][1] + corners[1][1]) / 2
+  return corners.map(([z, y, r]) => [z + Math.sign(z) * by, y + Math.sign(y - middle) * by, r + by])
+}
+
 /** Draws a polygon with round corners. Extruding goes along X, which turns Z around. */
 function trace<T extends THREE.Path>(path: T, corners: Corner[]): T {
   const points = corners.map(([z, y]) => new THREE.Vector2(-z, y))
@@ -145,7 +166,9 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   // Holes go round the other way, or their sides would face into the wall
   walls.holes.push(trace(new THREE.Path(), outline(WALL).reverse()))
   const front = trace(new THREE.Shape(), outline(0))
-  front.holes.push(trace(new THREE.Path(), [...BAY].reverse()))
+  for (const opening of [BAY, VISOR]) {
+    front.holes.push(trace(new THREE.Path(), [...opening].reverse()))
+  }
 
   const paint = new THREE.MeshPhysicalMaterial({
     color: '#d3dbe0',
@@ -173,6 +196,28 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
     group.add(depth, surface)
   }
 
+  // A dark lining, so that the windows look smoked and the machine stands out behind them
+  const dark = new THREE.MeshStandardMaterial({
+    color: '#12181d',
+    roughness: 0.9,
+    envMapIntensity: 0.5,
+    transparent: true,
+  })
+  const sides = trace(new THREE.Shape(), outline(WALL + 0.3))
+  sides.holes.push(trace(new THREE.Path(), outline(WALL + 1).reverse()))
+  const inside = BACK + EDGE
+  for (const geometry of [
+    extrude(sides, inside, { depth: FRONT - EDGE - inside, bevelEnabled: false }),
+    extrude(trace(new THREE.Shape(), outline(WALL + 1)), inside + 0.5, {
+      depth: 0.5,
+      bevelEnabled: false,
+    }),
+  ]) {
+    const lining = new THREE.Mesh(geometry, dark)
+    lining.renderOrder = 11
+    group.add(lining)
+  }
+
   const badge = new THREE.MeshBasicMaterial({
     map: await drawLogo(),
     transparent: true,
@@ -186,12 +231,7 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
 
   // A dark frame around the bay
   const frameShape = trace(new THREE.Shape(), BAY)
-  const inner: Corner[] = BAY.map(([z, y, r]) => [
-    z - Math.sign(z) * 4,
-    y + (y < 90 ? 4 : -4),
-    r - 4,
-  ])
-  frameShape.holes.push(trace(new THREE.Path(), inner.reverse()))
+  frameShape.holes.push(trace(new THREE.Path(), grow(BAY, -4).reverse()))
   const graphite = new THREE.MeshStandardMaterial({
     color: '#26313a',
     roughness: 0.45,
@@ -216,6 +256,39 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   )
   door.renderOrder = 12
 
+  // Tinted polycarbonate. Plain transparency stands in for transmission, which would draw the
+  // whole scene twice, so the reflections need a push to stay strong.
+  const tinted = new THREE.MeshPhysicalMaterial({
+    color: '#1e1e1e',
+    roughness: 0.05,
+    ior: 1.58,
+    envMapIntensity: 1.6,
+    transparent: true,
+    depthWrite: false,
+  })
+  // The edge of the opening is round, so it is a little wider where the visor sits
+  const visorFront = FRONT + EDGE - VISOR_INSET
+  const visor = new THREE.Mesh(
+    extrude(trace(new THREE.Shape(), grow(VISOR, 1.7)), visorFront - VISOR_THICKNESS, {
+      depth: VISOR_THICKNESS,
+      bevelEnabled: false,
+    }),
+    tinted
+  )
+  visor.name = 'shell_visor'
+  visor.renderOrder = 12
+  // A dark line of 1 mm around it
+  const revealShape = trace(new THREE.Shape(), grow(VISOR, 2.7))
+  revealShape.holes.push(trace(new THREE.Path(), grow(VISOR, 1.7).reverse()))
+  const reveal = new THREE.Mesh(
+    extrude(revealShape, visorFront - VISOR_THICKNESS, {
+      depth: VISOR_THICKNESS,
+      bevelEnabled: false,
+    }),
+    graphite
+  )
+  reveal.renderOrder = 12
+
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#d8eefa',
     roughness: 0.06,
@@ -234,7 +307,7 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   const lid = new THREE.Mesh(new THREE.LatheGeometry(profile, 96), glass)
   lid.position.set(WHEEL.x, DECK, WHEEL.z)
   lid.renderOrder = 13
-  group.add(logo, door, frame, lid)
+  group.add(logo, door, frame, visor, reveal, lid)
 
   return {
     group,
@@ -242,9 +315,11 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
     setOpacity(opacity) {
       group.visible = opacity > 0.002
       paint.opacity = opacity
+      dark.opacity = opacity
       badge.opacity = opacity
       graphite.opacity = opacity
       smoked.opacity = 0.5 * opacity
+      tinted.opacity = 0.42 * opacity
       glass.opacity = 0.2 * opacity
     },
     dispose() {
@@ -252,7 +327,8 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
         if (object instanceof THREE.Mesh) object.geometry.dispose()
       })
       badge.map?.dispose()
-      for (const material of [paint, depthOnly, badge, graphite, smoked, glass]) material.dispose()
+      for (const material of [paint, depthOnly, dark, badge, graphite, smoked, tinted, glass])
+        material.dispose()
     },
   }
 }

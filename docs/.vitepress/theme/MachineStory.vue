@@ -198,11 +198,6 @@ onBeforeUnmount(() => {
   --edge: max(24px, calc((100vw - 1152px) / 2));
   position: relative;
   margin-top: calc(var(--vp-nav-height) * -1);
-  color: #fff;
-  background: var(--lotec-space);
-  --vp-c-text-1: #fff;
-  --vp-c-text-2: #b9c8d2;
-  --vp-c-brand-1: #58b8e6;
 }
 
 .track {
@@ -211,10 +206,8 @@ onBeforeUnmount(() => {
 }
 
 .stage {
-  /* A faint light behind the machine, in the logo's blue */
-  background:
-    radial-gradient(ellipse 50% 60% at 70% 48%, rgb(47 130 185 / 34%), transparent),
-    radial-gradient(ellipse 70% 50% at 12% 100%, rgb(38 84 130 / 22%), transparent);
+  /* Until the 3D scene draws its own, and wherever it cannot */
+  background: radial-gradient(ellipse 45% 50% at 70% 48%, rgb(47 130 185 / 30%), transparent);
   position: sticky;
   top: 0;
   height: 100vh;
@@ -247,7 +240,7 @@ onBeforeUnmount(() => {
   inset: 0;
   background: linear-gradient(
     to right,
-    rgb(7 15 25 / 88%) calc(var(--edge) + 180px),
+    color-mix(in srgb, var(--lotec-space) 88%, transparent) calc(var(--edge) + 180px),
     transparent calc(var(--edge) + 440px)
   );
 }
@@ -256,6 +249,17 @@ onBeforeUnmount(() => {
   left: auto;
   width: 56%;
   object-fit: contain;
+  mask-image: linear-gradient(to right, transparent 1%, #000 6% 92%, transparent 97%);
+}
+
+/* The machine sinks into the dark at the end, instead of being cut off */
+.story::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 55vh;
+  background: linear-gradient(to bottom, transparent, var(--lotec-space) 92%);
+  pointer-events: none;
 }
 
 .intro,
@@ -374,7 +378,7 @@ p {
 .try img {
   height: auto;
   border-radius: 10px;
-  box-shadow: 0 16px 40px rgb(9 62 99 / 22%);
+  box-shadow: 0 0 120px rgb(47 130 185 / 22%);
 }
 
 @media (max-width: 1200px) {
