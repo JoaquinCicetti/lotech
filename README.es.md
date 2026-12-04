@@ -10,8 +10,10 @@ Una máquina que dosifica pastillas de a una, pesa cada una, muele el lote y tap
 2. Conecte el Arduino Mega 2560 por USB.
 3. Abra Lotech, elija el puerto y presione **Conectar**.
 4. Cargue las pastillas y coloque un frasco vacío.
-5. Pase a modo **Auto**, presione **Iniciar** e ingrese el número de lote.
-6. Al terminar, guarde el reporte, retire el frasco y presione **Reiniciar Ciclo**.
+5. Pase a modo **Auto**, presione **Iniciar lote** e ingrese el número de lote y la cantidad de pastillas.
+6. Al terminar, guarde el reporte, retire el frasco y presione **Restablecer**.
+
+**PARAR TODO** detiene la máquina desde la pantalla, pero depende de la computadora y del cable. En una emergencia use el botón de la máquina.
 
 ## Seguridad
 

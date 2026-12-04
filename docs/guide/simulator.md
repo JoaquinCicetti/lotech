@@ -12,15 +12,15 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 | Button | What happens |
 | --- | --- |
-| Hold emergency button | Everything stops. Releasing the button is not enough to continue: you also have to press **Reset**. |
-| Jam the elevator | If the elevator cannot reach its end position in time, the batch stops with an error. |
-| Unplug the load cell | Weighing times out and the batch continues without weights. |
+| Hold emergency button | Everything stops. Releasing the button is not enough to continue: you also have to press **Restablecer**. |
+| Jam the elevator | If the elevator cannot reach its end position in time, the batch stops with an alarm. |
+| Unplug the load cell | Weighing times out, and the batch continues without reliable weights and raises an alarm. |
 
-**Drive it by hand.** Switch to **Manual** and open the settings panel at the top left. Each part has its own controls. Try starting the grinder (*Molinillo*) with the elevator down: the controller refuses.
+**Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top.
 
-**Type commands.** Open the console at the top right and send `STATUS` or `GET:DELAYS`.
+**Type commands.** Open **Registro** at the top right and send `STATUS` or `GET:DELAYS`.
 
-**Look around.** Choose **Libre** in the camera bar, then drag to rotate and scroll to zoom.
+**Look around.** Choose the free view, the first button in the camera bar, then drag to rotate and scroll to zoom.
 
 ## What is simulated
 
@@ -28,4 +28,4 @@ The stages, timings, safety checks, settings and messages follow the firmware. T
 
 It does not model pills getting stuck, motors losing steps or electrical noise. Use it to learn the machine, not to choose settings for a real one.
 
-Settings are kept in your browser. To restore the defaults, send `RESET:SETTINGS` in the console and reconnect.
+Settings are kept in your browser. To restore the defaults, send `RESET:SETTINGS` in **Registro** and reconnect.
