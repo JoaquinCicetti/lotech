@@ -26,8 +26,10 @@ export const DEFAULT_DOSING: DosingSettings = {
 }
 
 export const DEFAULT_PROXIMITY: ProximitySettings = {
-  minProximity: 100, // VL53L0X: distance at TOP position (mm)
-  maxProximity: 300, // VL53L0X: distance at BOTTOM position (mm)
+  // The sensor sits above the elevator, so the *lowest* position has the largest
+  // distance. Matches PROX_THRESHOLD_* in the firmware.
+  minProximity: 300, // VL53L0X: distance at BOTTOM position (mm)
+  maxProximity: 100, // VL53L0X: distance at TOP position (mm)
 }
 
 export const DEFAULT_ELEVATOR: ElevatorSettings = {

@@ -70,13 +70,6 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
 
       recordPillWeight: (weight: number) => {
         const state = get()
-        console.log('recordPillWeight called:', {
-          weight,
-          hasCurrentCycle: !!state.currentCycle,
-          isTracking: state.isTracking,
-          currentPillsCount: state.currentCycle?.pills.length,
-        })
-
         if (!state.currentCycle || !state.isTracking) {
           console.warn('Cannot record pill: no active cycle or not tracking')
           return
@@ -87,8 +80,6 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
           timestamp: Date.now(),
           pillNumber: state.currentCycle.pills.length + 1,
         }
-
-        console.log('Recording pill:', newPill)
 
         const updatedPills = [...state.currentCycle.pills, newPill]
         const stats = state.calculateStatistics(updatedPills)
@@ -101,8 +92,6 @@ export const usePillTrackingStore = create<PillTrackingStore>()(
             ...stats,
           },
         })
-
-        console.log('Pill recorded successfully. Total pills now:', updatedPills.length)
       },
 
       endCycle: () => {

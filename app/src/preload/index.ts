@@ -1,5 +1,5 @@
 import { electronAPI } from '@electron-toolkit/preload'
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron'
 
 // Custom APIs for renderer
 const serial = {
@@ -9,12 +9,12 @@ const serial = {
     ipcRenderer.invoke('serial:write', args),
   close: (path: string) => ipcRenderer.invoke('serial:close', path),
   onData: (cb: (payload: { path: string; line: string }) => void) => {
-    const listener = (_e: any, payload: any) => cb(payload)
+    const listener = (_e: IpcRendererEvent, payload: { path: string; line: string }) => cb(payload)
     ipcRenderer.on('serial:data', listener)
     return () => ipcRenderer.removeListener('serial:data', listener)
   },
   onError: (cb: (payload: { path: string; error: string }) => void) => {
-    const listener = (_e: any, payload: any) => cb(payload)
+    const listener = (_e: IpcRendererEvent, payload: { path: string; error: string }) => cb(payload)
     ipcRenderer.on('serial:error', listener)
     return () => ipcRenderer.removeListener('serial:error', listener)
   },

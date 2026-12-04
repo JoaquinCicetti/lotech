@@ -131,8 +131,6 @@ export const updateTimeouts = (timeouts: HardwareTimeouts) =>
 
 export const updateLoadCell = (calibrationFactor: number, deadband: number) => {
   const command = SettingsCommands.buildLoadCellCommand(calibrationFactor, deadband)
-  console.log(`[LOADCELL] Sending command: ${command}`)
-  console.log(`[LOADCELL] Calibration: ${calibrationFactor}, Deadband: ${deadband}`)
   return sendSerial(command)
 }
 
