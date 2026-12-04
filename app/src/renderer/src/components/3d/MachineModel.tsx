@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { Group } from 'three'
 import { MODEL_SCALE } from './animation/constants'
 import { AnimationController } from './AnimationController'
+import { JarLids } from './JarLids'
 import { Solenoids } from './Solenoids'
 
 // const MODEL_URL = '/model.glb'
@@ -54,6 +55,7 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
     <group ref={groupRef} position={position}>
       <primitive object={scene} scale={MODEL_SCALE} />
       <Solenoids nodes={nodes} hardware={systemStatus.hardware} />
+      <JarLids nodes={nodes} systemStatus={systemStatus} />
       <AnimationController
         systemStatus={systemStatus}
         elevatorRef={elevatorRef}
