@@ -90,7 +90,7 @@ function createWindow(): void {
 
   ipcMain.handle('serial:write', async (_e, { path, data }) => {
     const p = ports[path]
-    if (!p) throw new Error('Port not open')
+    if (!p) throw new Error('El puerto no está abierto')
 
     console.log('writing', data)
     // Write the command with a small delay and flush to ensure Arduino receives it completely

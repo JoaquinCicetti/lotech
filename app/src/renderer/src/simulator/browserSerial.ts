@@ -54,7 +54,7 @@ export class BrowserSerial implements SerialAPI {
   }
 
   write: SerialAPI['write'] = async ({ data }) => {
-    if (!this.timer) throw new Error('Port not open')
+    if (!this.timer) throw new Error('El puerto no está abierto')
     this.controller.receive(typeof data === 'string' ? data : new TextDecoder().decode(data))
     return true
   }
