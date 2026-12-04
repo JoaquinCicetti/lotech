@@ -120,7 +120,6 @@ export const AnimationController: React.FC<AnimationControllerProps> = (props) =
       elevatorRef.current.position.y = targetPosition
       containerRef.current.position.z = -targetPosition
       positionInitializedRef.current = true
-      console.log('[ELEVATOR] Initialized position directly:', targetPosition)
       return // Skip rest of animation for this frame
     }
 

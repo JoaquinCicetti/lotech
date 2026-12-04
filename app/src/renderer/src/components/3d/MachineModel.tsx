@@ -66,8 +66,6 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
       if (containerRef.current) {
         containerRef.current.position.z = -initialPosition
       }
-
-      console.log('[MODEL] Pre-initialized elevator at:', initialPosition)
     }
   }, [nodes, sensorReadings.proximityDistance, proximity.minProximity, proximity.maxProximity])
 
