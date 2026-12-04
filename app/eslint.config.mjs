@@ -39,6 +39,8 @@ export default tseslint.config(
             'castShadow',
             'receiveShadow',
             'shadow-mapSize',
+            'shadow-bias',
+            'shadow-normalBias',
             'angle',
             'penumbra',
             'attach',
