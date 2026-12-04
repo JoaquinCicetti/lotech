@@ -8,7 +8,7 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Go faster.** Use **2x** or **4x** in the **Simulador** panel.
 
-**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage, the pill count and the last weight. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
+**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage, the pill count and the last weight, and the ring on its top has the colour of the app's status banner. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
 
 **Break something.** Under **Provocar un problema**:
 
@@ -20,7 +20,7 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top. With the elevator at the bottom, hold **Tapa** to push a cap onto the jar.
 
-**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs inside the base. With the cover on, their light spreads through it.
+**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs inside the base. With the cover on, their light shines out through its openings.
 
 **Type commands.** Open **Registro** at the top right and send `STATUS` or `GET:DELAYS`.
 

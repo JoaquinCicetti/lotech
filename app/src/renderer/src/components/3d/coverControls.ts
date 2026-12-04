@@ -4,15 +4,15 @@ import * as THREE from 'three'
 // stop on its round right end. Millimetres, seen from the front: u to the right, v up, and
 // the thickness along +X, which is towards the viewer.
 
-const HEIGHT = 37
+const HEIGHT = 48
 const RADIUS = HEIGHT / 2
 /** From the left end to the middle of the emergency stop */
-const LENGTH = 90
-const THICKNESS = 13
+const LENGTH = 117
+const THICKNESS = 16
 const TILT = THREE.MathUtils.degToRad(12)
 /** The collar is 1.3 times as high as the bar, so it bulges out above and below */
 const COLLAR = RADIUS * 1.3
-const SCREEN = { left: 6, width: 56, height: 27 }
+const SCREEN = { left: 7, width: 72, height: 35 }
 const PIXELS = 12 // per mm
 
 export interface ScreenText {
@@ -31,12 +31,7 @@ export interface Controls {
 
 /** The origin is the bottom left corner of the back of the bar */
 export function createControls(): Controls {
-  const white = new THREE.MeshPhysicalMaterial({
-    color: '#d3dbe0',
-    roughness: 0.38,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.3,
-  })
+  const white = new THREE.MeshStandardMaterial({ color: '#ececea', roughness: 0.85 })
   const yellow = new THREE.MeshStandardMaterial({ color: '#e8b400', roughness: 0.5 })
   const red = new THREE.MeshPhysicalMaterial({ color: '#c01420', roughness: 0.35, clearcoat: 0.4 })
   const bezel = new THREE.MeshStandardMaterial({ color: '#0b0f13', roughness: 0.25 })
@@ -64,7 +59,7 @@ export function createControls(): Controls {
     white
   )
   // The back plate bends back into the pocket along the top
-  add(new THREE.BoxGeometry(17, 3, LENGTH - 12).translate(-6.5, HEIGHT - 1.6, -LENGTH / 2), white)
+  add(new THREE.BoxGeometry(8, 3, LENGTH - 16).translate(-1, HEIGHT - 1.6, -LENGTH / 2), white)
 
   // A face that turns with the bar, at a distance from its middle line
   const onStop = (geometry: THREE.BufferGeometry, from: number): THREE.BufferGeometry =>
@@ -104,15 +99,15 @@ export function createControls(): Controls {
   add(
     onStop(
       turned([
-        [9, 0],
-        [9, 3],
-        [13.5, 4],
-        [14.5, 5.5],
-        [14.5, 7.5],
-        [13.6, 9],
-        [10.5, 10.2],
-        [5.5, 10.9],
-        [0, 11],
+        [12, 0],
+        [12, 4],
+        [17.5, 5],
+        [19, 7],
+        [19, 9.5],
+        [17.8, 11.5],
+        [13.8, 13],
+        [7, 13.8],
+        [0, 14],
       ]),
       THICKNESS + 1
     ),

@@ -13,7 +13,7 @@ const LIGHT_POSITIONS = LED_POSITIONS.map((position) =>
   LED_CENTRE.clone().sub(position).setLength(LIGHT_IN).setY(LIGHT_LIFT).add(position)
 )
 
-/** The LED strip. Goes inside the machine's group. The cover spreads its light: see Cover. */
+/** The LED strip. Goes inside the machine's group. */
 export const LEDStripVisualization: React.FC = () => {
   const led = useSettingsStore((state) => state.led)
   const colors = useMemo(() => ledColors(led), [led])
