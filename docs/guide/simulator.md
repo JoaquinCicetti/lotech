@@ -1,20 +1,20 @@
 # Using the simulator
 
-The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol).
+The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol). Like the app, it is in Spanish.
 
 ## Things to try
 
-**Run a batch.** Press **Run a demo batch** to process three pills. The bar at the bottom shows the current stage. At the end you can download the same CSV report the desktop app saves.
+**Run a batch.** Press **Probar un lote** to process three pills. The bar at the bottom shows the current stage. At the end you can download the same CSV report the desktop app saves.
 
-**Go faster.** Use **2x** or **4x** in the Simulator panel.
+**Go faster.** Use **2x** or **4x** in the **Simulador** panel.
 
-**Break something.** Under *Cause a problem*:
+**Break something.** Under **Provocar un problema**:
 
 | Button | What happens |
 | --- | --- |
-| Hold emergency button | Everything stops. Releasing the button is not enough to continue: you also have to press **Restablecer**. |
-| Jam the elevator | If the elevator cannot reach its end position in time, the batch stops with an alarm. |
-| Unplug the load cell | Weighing times out, and the batch continues without reliable weights and raises an alarm. |
+| **Botón de emergencia** (emergency button) | Everything stops. Releasing the button is not enough to continue: you also have to press **Restablecer**. |
+| **Trabar el elevador** (jam the elevator) | If the elevator cannot reach its end position in time, the batch stops with an alarm. |
+| **Desconectar la balanza** (unplug the scale) | Weighing times out, and the batch continues without reliable weights and raises an alarm. |
 
 **Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top.
 

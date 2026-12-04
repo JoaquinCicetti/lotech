@@ -8,7 +8,7 @@ A machine that doses pills one at a time, weighs each one, grinds the batch and 
 
 ## Try it
 
-The simulator is the real control app connected to a simulated controller. Press **Run a demo batch**, then try jamming the elevator or pressing the emergency button.
+The simulator is the real control app connected to a simulated controller. The app is in Spanish. Press **Probar un lote** (run a demo batch), then try jamming the elevator or pressing the emergency button.
 
 To run it from source you need Node.js 22 and pnpm 10:
 

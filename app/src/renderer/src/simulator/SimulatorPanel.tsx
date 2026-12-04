@@ -24,9 +24,9 @@ const NO_FAULTS: Faults = {
   emergencyButton: false,
 }
 const FAULTS: { id: keyof Faults; label: string }[] = [
-  { id: 'emergencyButton', label: 'Hold emergency button' },
-  { id: 'elevatorJammed', label: 'Jam the elevator' },
-  { id: 'loadCellUnplugged', label: 'Unplug the load cell' },
+  { id: 'emergencyButton', label: 'Botón de emergencia' },
+  { id: 'elevatorJammed', label: 'Trabar el elevador' },
+  { id: 'loadCellUnplugged', label: 'Desconectar la balanza' },
 ]
 
 interface SimulatorPanelProps {
@@ -85,12 +85,12 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
     <div className="flex gap-2">
       <Button asChild variant="ghost" size="sm" className="flex-1">
         <a href={DOCS_URL}>
-          <BookOpen /> Docs
+          <BookOpen /> Ayuda
         </a>
       </Button>
       <Button asChild variant="ghost" size="sm" className="flex-1">
         <a href={REPOSITORY_URL}>
-          <Github /> Source
+          <Github /> Código
         </a>
       </Button>
     </div>
@@ -98,14 +98,14 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
 
   if (!isConnected) {
     return (
-      <Card lang="en" className="bg-card fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg p-4">
+      <Card className="bg-card fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg p-4">
         <p className="text-sm">
-          <strong>Online simulator.</strong> This is the real Lotech app, connected to a simulated
-          machine. Nothing to install, and no hardware involved.
+          <strong>Simulador en línea.</strong> Es la aplicación real de Lotech, conectada a una
+          máquina simulada. No hay que instalar nada.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={runDemo} className="flex-1">
-            <Play /> Run a demo batch
+            <Play /> Probar un lote
           </Button>
           {links}
         </div>
@@ -115,7 +115,6 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
 
   return (
     <Card
-      lang="en"
       className={cn(
         'bg-card absolute top-3 left-3 z-20 w-56 rounded-md shadow-lg',
         !isOpen && 'w-auto'
@@ -127,7 +126,7 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-sm font-medium"
       >
         <FlaskConical className="h-4 w-4" />
-        Simulator
+        Simulador
         <ChevronDown
           className={cn('ml-auto h-4 w-4 transition-transform', isOpen && 'rotate-180')}
         />
@@ -136,11 +135,11 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
       {isOpen && (
         <div className="space-y-3 px-3 pb-3">
           <Button size="sm" className="w-full" onClick={runDemo} disabled={can.pause || can.resume}>
-            <Play /> Run a demo batch
+            <Play /> Probar un lote
           </Button>
 
-          <div role="group" aria-label="Speed">
-            <p className="text-muted-foreground mb-1 text-xs">Speed</p>
+          <div role="group" aria-label="Velocidad">
+            <p className="text-muted-foreground mb-1 text-xs">Velocidad</p>
             <div className="flex gap-1">
               {SPEEDS.map((value) => (
                 <Button
@@ -157,8 +156,8 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
             </div>
           </div>
 
-          <div role="group" aria-label="Cause a problem">
-            <p className="text-muted-foreground mb-1 text-xs">Cause a problem</p>
+          <div role="group" aria-label="Provocar un problema">
+            <p className="text-muted-foreground mb-1 text-xs">Provocar un problema</p>
             <div className="space-y-1">
               {FAULTS.map(({ id, label }) => (
                 <Button
