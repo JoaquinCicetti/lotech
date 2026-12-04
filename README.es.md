@@ -6,6 +6,10 @@ Una máquina que dosifica pastillas de a una, pesa cada una, muele el lote y tap
 
 **[Abrir el simulador](https://joaquincicetti.github.io/lotech/simulator/)** · [Documentación (en inglés)](https://joaquincicetti.github.io/lotech/) · [Descargar para Windows](https://github.com/JoaquinCicetti/lotech/releases) · [In English](README.md)
 
+## Quiénes hicieron la máquina
+
+Todo el hardware fue diseñado y construido por **Lotec** ([@lotec.t4](https://www.instagram.com/lotec.t4/)), con mucho cuidado y profesionalismo. La aplicación y el sitio de este repositorio están para mostrar lo que hicieron.
+
 ## Usar la máquina
 
 1. Descargue el instalador más reciente desde [Releases](https://github.com/JoaquinCicetti/lotech/releases) y ejecútelo.
@@ -21,4 +25,4 @@ Una máquina que dosifica pastillas de a una, pesa cada una, muele el lote y tap
 
 Lotech es un prototipo, no un dispositivo médico ni farmacéutico certificado. Tiene partes móviles y un molinillo conectado a la red eléctrica. Quien construya una es responsable de que sea segura.
 
-Publicado bajo la [licencia MIT](LICENSE).
+El software se publica bajo la [licencia MIT](LICENSE). El diseño de la máquina, su modelo 3D, el diagrama de flujo y el logo son obra de Lotec y no están cubiertos por esa licencia: consúlteles [a ellos](https://www.instagram.com/lotec.t4/) antes de reutilizarlos.

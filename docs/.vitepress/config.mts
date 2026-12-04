@@ -47,7 +47,8 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: repository }],
     editLink: { pattern: `${repository}/edit/main/docs/:path` },
     search: { provider: 'local' },
-    footer: { message: 'Released under the MIT License.' }
+    footer: { message:
+        'Machine design and logo by <a href="https://www.instagram.com/lotec.t4/">Lotec</a>. Software released under the MIT License.' }
   },
   // The simulator is not part of this build, so VitePress cannot see it.
   ignoreDeadLinks: [/^\/simulator\//]

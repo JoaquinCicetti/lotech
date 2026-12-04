@@ -8,6 +8,10 @@ A machine that doses pills one at a time, weighs each one, grinds the batch and 
 
 [![The Lotech app showing a 3D view of the machine during a batch](docs/public/simulator.png)](https://joaquincicetti.github.io/lotech/simulator/)
 
+## Who made the machine
+
+All the hardware was designed and built by **Lotec** ([@lotec.t4](https://www.instagram.com/lotec.t4/)), with great care and professionalism. The app and the site in this repository are here to show what they made.
+
 ## Try it
 
 The simulator is the real control app connected to a simulated controller. The app is in Spanish. Press **Probar un lote** (run a demo batch), then try jamming the elevator or pressing the emergency button.
@@ -38,4 +42,4 @@ Lotech is a prototype, not a certified medical or pharmaceutical device. It has 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).
+See [CONTRIBUTING.md](CONTRIBUTING.md). The software is released under the [MIT License](LICENSE). The machine design, its 3D model, the workflow diagram and the logo are the work of Lotec and are not covered by that licence: ask [them](https://www.instagram.com/lotec.t4/) before reusing them.

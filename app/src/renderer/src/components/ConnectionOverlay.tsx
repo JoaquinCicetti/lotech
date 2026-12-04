@@ -194,6 +194,18 @@ export const ConnectionOverlay: React.FC<ConnectionOverlayProps> = (props) => {
               {error}
             </div>
           )}
+
+          <p className="text-muted-foreground text-center text-sm">
+            Máquina diseñada y construida por{' '}
+            <a
+              href="https://www.instagram.com/lotec.t4/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-foreground underline underline-offset-4"
+            >
+              Lotec
+            </a>
+          </p>
         </CardContent>
       </Card>
     </div>

@@ -1,5 +1,7 @@
 # Hardware and wiring
 
+The machine was designed and built by [Lotec](https://www.instagram.com/lotec.t4/).
+
 ::: danger
 The grinder uses mains voltage. Have that part wired or checked by someone qualified, and unplug the machine before opening it.
 :::
