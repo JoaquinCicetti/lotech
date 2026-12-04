@@ -44,14 +44,14 @@ export const ProcessStepper: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 p-8">
+    <div className="space-y-2 p-2 md:space-y-4 md:p-8">
       <div className="relative flex justify-between">
         {/* Progress Line Background */}
-        <div className="bg-muted absolute top-6 right-10 left-10 z-0 h-0.5" />
+        <div className="bg-muted absolute top-3.5 right-4 left-4 z-0 h-0.5 md:top-6 md:right-10 md:left-10" />
 
         {/* Progress Line Active */}
         <div
-          className="from-primary to-primary/80 absolute top-6 left-10 z-0 h-0.5 bg-gradient-to-r transition-all duration-500"
+          className="from-primary to-primary/80 absolute top-3.5 left-4 z-0 h-0.5 bg-gradient-to-r transition-all duration-500 md:top-6 md:left-10"
           style={{
             width: `${progressPercentage * 0.92}%`,
           }}
@@ -63,10 +63,10 @@ export const ProcessStepper: React.FC = () => {
           const isPast = index < currentIndex
 
           return (
-            <div key={state.id} className="z-10 flex flex-col items-center gap-2 px-2">
-              <div className="relative h-12 w-12">
+            <div key={state.id} className="z-10 flex flex-col items-center gap-2 md:px-2">
+              <div className="relative h-7 w-7 md:h-12 md:w-12">
                 <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-300 ${
+                  className={`flex h-7 w-7 items-center justify-center rounded-full transition-all duration-300 md:h-12 md:w-12 max-md:[&_svg]:size-3.5 ${
                     isActive
                       ? 'from-primary to-primary/80 shadow-primary/30 text-primary-foreground scale-125 bg-gradient-to-br shadow-lg'
                       : isPast
@@ -78,7 +78,7 @@ export const ProcessStepper: React.FC = () => {
                 </div>
                 {isActive && stateProgress && (
                   <svg
-                    className="absolute -top-1.5 -left-1.5 h-15 w-15 -rotate-90"
+                    className="absolute -top-1.5 -left-1.5 h-15 w-15 -rotate-90 max-md:hidden"
                     style={{
                       width: 60,
                       height: 60,
@@ -107,7 +107,7 @@ export const ProcessStepper: React.FC = () => {
                 )}
               </div>
               <span
-                className={`text-xs ${isActive ? 'text-foreground font-semibold' : 'text-muted-foreground font-normal'} `}
+                className={`text-xs max-md:hidden ${isActive ? 'text-foreground font-semibold' : 'text-muted-foreground font-normal'} `}
               >
                 {state.name}
               </span>
@@ -116,8 +116,13 @@ export const ProcessStepper: React.FC = () => {
         })}
       </div>
 
+      {/* The step labels do not fit on a phone, so show only the current one */}
+      <p className="text-center text-xs font-semibold md:hidden">
+        {PROCESS_STATES[currentIndex]?.name}
+      </p>
+
       {/* Compact Cycle Info */}
-      <div className="space-y-2 py-3">
+      <div className="space-y-2 md:py-3">
         {/* Single Row: Lot info + Duration */}
         {isTracking && currentCycle && (
           <div className="flex items-center justify-center gap-6 text-sm">

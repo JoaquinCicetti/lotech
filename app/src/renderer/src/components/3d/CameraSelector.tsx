@@ -78,7 +78,7 @@ export const CameraSelector: React.FC = () => {
   return (
     <div className="z-10">
       <Card className="bg-background/80 shadow-lg backdrop-blur-sm">
-        <div className="flex gap-1 p-2">
+        <div className="flex gap-1 p-1 md:p-2">
           {PRESETS.map((preset) => {
             const isActive = currentPreset === preset.id
 
@@ -86,7 +86,7 @@ export const CameraSelector: React.FC = () => {
               <button
                 key={preset.id}
                 onClick={() => setPreset(preset.id)}
-                className={`group relative flex flex-col items-center gap-1 rounded-md px-3 py-2 transition-all ${
+                className={`group relative flex flex-col items-center gap-1 rounded-md px-2 py-2 transition-all md:px-3 ${
                   isActive
                     ? 'from-primary to-primary/80 text-primary-foreground bg-gradient-to-br'
                     : 'hover:bg-muted'
@@ -94,7 +94,7 @@ export const CameraSelector: React.FC = () => {
                 title={`${preset.label} (${preset.key})`}
               >
                 {preset.icon}
-                <span className="text-[10px] font-medium">{preset.label}</span>
+                <span className="text-[10px] font-medium max-md:sr-only">{preset.label}</span>
                 <span className="text-muted-foreground absolute -top-1 -right-1 rounded bg-gray-800 px-1 text-[8px] opacity-0 transition-opacity group-hover:opacity-100">
                   {preset.key}
                 </span>

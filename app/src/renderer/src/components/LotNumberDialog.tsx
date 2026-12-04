@@ -28,8 +28,6 @@ export const LotNumberDialog: React.FC<LotNumberDialogProps> = (props) => {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault()
 
-    console.log('Lot dialog submit - lot number:', lotNumber)
-
     if (!lotNumber.trim()) {
       setError('El número de lote es requerido')
       return
