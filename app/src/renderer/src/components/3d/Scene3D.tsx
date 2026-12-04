@@ -1,17 +1,21 @@
 import { Loader } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { SCENE_COLORS } from '@renderer/constants/theme'
-import React, { Suspense, useRef } from 'react'
+import React, { Suspense, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { SystemStatus } from '../../types'
 import { Background360 } from './Background360'
 import { CameraController } from './CameraController'
 import { ElevatorIndicators } from './ElevatorIndicators'
 import { FloatingCards } from './FloatingCards'
-import { GamingSetup } from './GamingSetup'
 import { LEDStripVisualization } from './LEDStripVisualization'
 import { Lighting } from './Lighting'
 import { MachineModel } from './MachineModel'
+import { Workbench } from './Workbench'
+
+function hasWebGL(): boolean {
+  return document.createElement('canvas').getContext('webgl2') !== null
+}
 
 interface Scene3DProps {
   systemStatus: SystemStatus
@@ -25,9 +29,19 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
   const elevatorIndicatorRef = useRef<THREE.Mesh>(null)
   const elevatorLightRef = useRef<THREE.PointLight>(null)
 
+  const [canRender] = useState(hasWebGL)
+
+  if (!canRender) {
+    return (
+      <div className="text-muted-foreground flex h-dvh items-center justify-center p-8 text-center">
+        No se puede mostrar la vista 3D: WebGL no está disponible. Los controles funcionan igual.
+      </div>
+    )
+  }
+
   return (
     <div
-      className="relative z-10 h-[100vh] w-full overflow-hidden rounded-lg"
+      className="relative z-10 h-dvh w-full overflow-hidden rounded-lg"
       style={{
         background: SCENE_COLORS.background.gradient.from, // Simple fallback color
       }}
@@ -53,11 +67,8 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
           {/* Lighting */}
           <Lighting isConnected={isConnected} />
 
-          {/* Gaming Setup Table */}
-          <GamingSetup position={[-4.5, -14.6, 4.5]} scale={7} />
+          <Workbench />
 
-          {/* Use SimpleMachine instead of MachineModel for now */}
-          {/* <SimpleMachine systemStatus={systemStatus} /> */}
           <MachineModel
             systemStatus={systemStatus}
             elevatorIndicatorRef={elevatorIndicatorRef}
