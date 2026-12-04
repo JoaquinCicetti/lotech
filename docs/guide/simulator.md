@@ -20,7 +20,7 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top. With the elevator at the bottom, hold **Tapa** to push a cap onto the jar.
 
-**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs around the base.
+**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs inside the base. With the cover on, their light spreads through it.
 
 **Type commands.** Open **Registro** at the top right and send `STATUS` or `GET:DELAYS`.
 
