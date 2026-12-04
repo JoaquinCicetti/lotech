@@ -1,150 +1,39 @@
-# Lotech - Sistema Automatizado de Procesamiento Farmacéutico
+# Lotech
 
-[![build-windows](https://github.com/JoaquinCicetti/lotech/actions/workflows/build-windows.yml/badge.svg)](https://github.com/JoaquinCicetti/lotech/actions/workflows/build-windows.yml)
+A machine that doses pills one at a time, weighs each one, grinds the batch and caps the jar. This repository has the Arduino firmware, the desktop app that controls it, and a simulator that runs in your browser.
 
-## Descripción
+**[Open the simulator](https://joaquincicetti.github.io/lotech/simulator/)** · [Documentation](https://joaquincicetti.github.io/lotech/) · [Download for Windows](https://github.com/JoaquinCicetti/lotech/releases) · [En español](README.es.md)
 
-Lotech es un sistema automatizado para procesar píldoras farmacéuticas. Controla una máquina que dispensa, pesa y procesa píldoras de manera precisa mediante Arduino y una aplicación de escritorio.
+[![The Lotech app showing a 3D view of the machine during a batch](docs/public/simulator.png)](https://joaquincicetti.github.io/lotech/simulator/)
 
-## Instalación para Usuarios
+## Try it
 
-### Requisitos
-- Windows 10 o superior
-- Puerto USB disponible para conectar el Arduino
-- Cable USB tipo B
+The simulator is the real control app connected to a simulated controller. Press **Run a demo batch**, then try jamming the elevator or pressing the emergency button.
 
-### Pasos de Instalación
+To run it from source you need Node.js 22 and pnpm 10:
 
-1. **Descargar la aplicación**
-   - Ir a [Releases](https://github.com/JoaquinCicetti/lotech/releases)
-   - Descargar el instalador más reciente (`Lotech-X.X.X-setup-x64.exe`)
-   - Ejecutar el instalador y seguir las instrucciones
-
-2. **Conectar el Hardware**
-   - Conectar el Arduino Mega 2560 a la computadora vía USB
-   - La aplicación detectará automáticamente el puerto serial
-
-3. **Primer Uso**
-   - Abrir la aplicación Lotech
-   - Seleccionar el puerto COM del Arduino
-   - Hacer clic en "Conectar"
-
-## Conexiones Arduino
-
-### Pines de Control
-
-```
-ARDUINO MEGA 2560 - CONEXIONES PRINCIPALES
-==========================================
-
-MOTORES PASO A PASO:
-Pin 3  → STEP Motor 1 (Elevador)
-Pin 2  → DIR Motor 1
-Pin 7  → MS1 Motor 1
-Pin 6  → MS2 Motor 1
-
-Pin 5  → STEP Motor 2 (Rueda dosificadora)
-Pin 4  → DIR Motor 2
-Pin 9  → MS1 Motor 2
-Pin 8  → MS2 Motor 2
-
-Pin 12 → RELAY Motor 3 (Molinillo - Motor AC)
-
-ACTUADORES:
-Pin 10 → Solenoide 1 (Transferencia)
-Pin 11 → Solenoide 2 (Empuje de tapa)
-
-SENSORES:
-Pin A0 → Celda de carga HX711 DATA
-Pin A1 → Celda de carga HX711 SCK
-Pin A4 → SDA Sensor proximidad (I2C)
-Pin A5 → SCL Sensor proximidad (I2C)
-
-BOTONES:
-Pin 22 → Botón START
-Pin 23 → Botón RESET
-
-DISPLAY OLED (SPI):
-Pin 30 → DC (Data/Command)
-Pin 31 → CS (Chip Select)
-Pin 32 → RESET
-Pin 51 → MOSI (Hardware SPI)
-Pin 52 → SCK (Hardware SPI)
-
-ALIMENTACIÓN:
-VIN    → 5V regulado (desde LM2596)
-GND    → Tierra común del sistema
+```bash
+cd app
+pnpm install
+pnpm dev:web   # simulator in the browser
+pnpm dev       # desktop app, for real hardware
 ```
 
-### Diagrama de Alimentación
+## What is here
 
-```
-AC 220V → [Fuente 12V 6A] → [Distribución]
-                           ├── Drivers motores (12V)
-                           ├── Solenoide (12V)
-                           └── [LM2596 → 5V] → Arduino
-```
+| Folder | Contents |
+| --- | --- |
+| [`app/`](app) | Desktop app and simulator: Electron, React, Three.js |
+| [`controller/`](controller) | Firmware for the Arduino Mega 2560, built with PlatformIO |
+| [`docs/`](docs) | Documentation site |
+| [`hardware/`](hardware) | Wiring pictures |
 
-## Uso de la Aplicación
+Good places to start: [how the machine works](https://joaquincicetti.github.io/lotech/guide/how-it-works), the [serial protocol](https://joaquincicetti.github.io/lotech/reference/serial-protocol) and the [wiring](https://joaquincicetti.github.io/lotech/reference/hardware).
 
-### Modo Manual (Recomendado para Pruebas)
-Permite controlar individualmente cada componente:
-- **Rueda**: Girar paso a paso para dispensar píldoras
-- **Mezclador**: Activar/desactivar a velocidad variable
-- **Solenoide**: Abrir/cerrar para control de flujo
-- **Celda de carga**: Ver peso en tiempo real
+## Safety
 
-### Modo Automático (Producción)
-Proceso completo automatizado:
-1. Cargar píldoras en la rueda dispensadora
-2. Configurar cantidad de píldoras a procesar
-3. Iniciar proceso automático
-4. El sistema:
-   - Dispensa píldoras una por una
-   - Pesa cada píldora
-   - Las procesa en el mezclador
-   - Genera reporte final
+Lotech is a prototype, not a certified medical or pharmaceutical device. It has moving parts and a grinder on mains voltage. If you build one, you are responsible for making it safe.
 
-### Panel de Control
+## Contributing
 
-- **Estado**: Muestra conexión y actividad actual
-- **Peso Actual**: Lectura en tiempo real de la celda
-- **Contador**: Píldoras procesadas / Total
-- **Registro**: Historial de operaciones y errores
-
-## Mantenimiento Básico
-
-### Diario
-- Verificar conexiones USB
-- Limpiar residuos de la rueda dispensadora
-- Comprobar que el solenoide abre/cierra correctamente
-
-### Semanal
-- Calibrar celda de carga con peso conocido
-- Verificar que motores giran suavemente
-- Limpiar mezclador
-
-## Solución de Problemas
-
-| Problema | Solución |
-|----------|----------|
-| No detecta Arduino | Verificar cable USB y reinstalar drivers CH340 |
-| Motor no gira | Revisar conexiones y alimentación 12V |
-| Peso incorrecto | Recalibrar celda de carga |
-| Solenoide no responde | Verificar alimentación 12V y conexión pin 8 |
-
-## Especificaciones Técnicas
-
-- **Controlador**: Arduino Mega 2560
-- **Motores**: NEMA-17 paso a paso
-- **Drivers**: A4988/DRV8825
-- **Sensor de peso**: Celda de carga con HX711
-- **Alimentación**: 12V 6A
-- **Comunicación**: Serial 9600 baudios
-
-## Soporte
-
-Para reportar problemas o solicitar ayuda:
-- Abrir un [Issue](https://github.com/JoaquinCicetti/lotech/issues)
-- Incluir versión de la aplicación y descripción del problema
-- Adjuntar capturas de pantalla si es posible
+See [CONTRIBUTING.md](CONTRIBUTING.md). Released under the [MIT License](LICENSE).
