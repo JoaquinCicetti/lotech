@@ -219,7 +219,7 @@ export const SettingsPanel: React.FC = () => {
                 value={[proximity.minProximity]}
                 onValueChange={([v]) => handleProximityChange('minProximity', v)}
                 min={120}
-                max={200}
+                max={400}
                 step={1}
                 className="w-full"
               />

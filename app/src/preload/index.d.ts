@@ -5,7 +5,12 @@ declare global {
     electron: ElectronAPI
     api: unknown
     file: {
-      saveDialog: (args: { content: string; defaultFilename?: string }) => Promise<{
+      saveDialog: (args: {
+        content: string
+        defaultFilename?: string
+        /** The app is saving by itself, not because the user clicked a button. */
+        automatic?: boolean
+      }) => Promise<{
         success: boolean
         path?: string
         error?: string

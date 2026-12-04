@@ -21,7 +21,8 @@ const ConsoleLine: React.FC<ConsoleLineProps> = (props) => {
   const { line } = props
 
   const getMessageColor = (line: string): string => {
-    const type = SerialMessageParser.getMessageType(line)
+    // Lines are stored as "[time] message"
+    const type = SerialMessageParser.getMessageType(line.replace(/^\[[^\]]*\] /, ''))
     switch (type) {
       case 'error':
         return 'text-destructive'
@@ -113,7 +114,7 @@ export const Console: React.FC<ConsoleProps> = (props) => {
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ingrese comando (ej. STATUS, GET:DELAYS, SET:DELAY:SETTLE:1500)"
+              placeholder="Ingrese comando (ej. STATUS, GET:DELAYS, SET_DELAYS:settle:1500)"
               className="flex-1 font-mono text-xs"
             />
             <Button onClick={handleSendCommand} size="sm" disabled={!command.trim()}>

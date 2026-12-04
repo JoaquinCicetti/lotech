@@ -63,7 +63,7 @@ export function useSerialConnection(): UseSerialConnectionReturn {
     clearSerialData,
   } = useConnectionStore()
 
-  const { updateFromSystemStatus, setError } = useControllerStateStore()
+  const { updateFromSystemStatus, setError, setRunning, setPaused } = useControllerStateStore()
   const { setDelays, setDosing, setElevator, setTimeouts } = useSettingsStore()
   const hasReceivedFirstMessage = useRef(false)
 
@@ -119,9 +119,7 @@ export function useSerialConnection(): UseSerialConnectionReturn {
 
   // Handle serial data and errors
   useEffect(() => {
-    const handleData = async ({ path, line }: { path: string; line: string }) => {
-      console.log(`[${path}] ${line}`)
-
+    const handleData = async ({ line }: { path: string; line: string }) => {
       // Update connection health
       setLastMessageTime(Date.now())
       setConnectionError(null)
@@ -267,6 +265,8 @@ export function useSerialConnection(): UseSerialConnectionReturn {
 
       // Handle CYCLE:COMPLETE message
       if (line.includes('CYCLE:COMPLETE')) {
+        setRunning(false)
+        setPaused(false)
         const trackingStore = usePillTrackingStore.getState()
         if (trackingStore.isTracking && trackingStore.currentCycle) {
           // End the cycle
@@ -283,6 +283,7 @@ export function useSerialConnection(): UseSerialConnectionReturn {
                 const result = await window.file.saveDialog({
                   content: csvContent,
                   defaultFilename: filename,
+                  automatic: true,
                 })
 
                 if (result.success) {
@@ -304,9 +305,16 @@ export function useSerialConnection(): UseSerialConnectionReturn {
         return
       }
 
+      // The controller gave up on the cycle and waits for RESET
+      if (line.trim() === 'STATE:ERROR') {
+        setRunning(false)
+        setPaused(false)
+        setError('El controlador detuvo el ciclo por un error')
+        return
+      }
+
       // Parse system status
       try {
-        console.log('About to parse line:', line)
         const currentStatus = useControllerStateStore.getState()
         const calibrationFactor = useSettingsStore.getState().loadCell.calibrationFactor
         const weightFilterSettings = useSettingsStore.getState().weightFilter
@@ -323,6 +331,11 @@ export function useSerialConnection(): UseSerialConnectionReturn {
         )
 
         if (statusUpdate) {
+          if (statusUpdate.isEmergencyStopped) {
+            setRunning(false)
+            setPaused(false)
+          }
+
           // Apply weight filtering if weight is present
           if (statusUpdate.weight !== undefined) {
             statusUpdate.weight = filterWeight(statusUpdate.weight, weightFilterSettings)
@@ -340,18 +353,8 @@ export function useSerialConnection(): UseSerialConnectionReturn {
           // Track pill when counter increments (after transfer completes)
           // IMPORTANT: Check BEFORE updating state!
           const trackingStore = usePillTrackingStore.getState()
-          console.log('Tracking check:', {
-            isTracking: trackingStore.isTracking,
-            statusUpdatePillCount: statusUpdate.pillCount,
-            currentCycle: trackingStore.currentCycle?.lotNumber,
-          })
-
           if (trackingStore.isTracking && statusUpdate.pillCount !== undefined) {
             const currentPillCount = currentStatus.pillCount // Use OLD state before update
-            console.log('Pill count comparison:', {
-              new: statusUpdate.pillCount,
-              current: currentPillCount,
-            })
 
             // Pill counter increased - record the pill with filtered average
             if (statusUpdate.pillCount > currentPillCount) {
@@ -369,10 +372,6 @@ export function useSerialConnection(): UseSerialConnectionReturn {
 
                 // Calculate average
                 finalWeight = trimmed.reduce((sum, w) => sum + w, 0) / trimmed.length
-
-                console.log(
-                  `Pill #${statusUpdate.pillCount} weight filtered: ${weights.length} samples -> ${trimmed.length} used -> avg: ${(finalWeight * 1000).toFixed(4)} mg`
-                )
               }
 
               // Clear buffer for this pill
@@ -380,10 +379,6 @@ export function useSerialConnection(): UseSerialConnectionReturn {
 
               // Convert from grams to milligrams for recording
               trackingStore.recordPillWeight(finalWeight * 1000)
-
-              console.log(
-                `Pill #${statusUpdate.pillCount} recorded: ${(finalWeight * 1000).toFixed(4)} mg`
-              )
             }
           }
 
@@ -435,6 +430,8 @@ export function useSerialConnection(): UseSerialConnectionReturn {
     setTimeouts,
     updateFromSystemStatus,
     setError,
+    setRunning,
+    setPaused,
   ])
 
   return {

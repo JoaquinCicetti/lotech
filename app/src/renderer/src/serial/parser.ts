@@ -40,15 +40,11 @@ export class SerialMessageParser {
 
     // PILLS: Pill counter
     if (cleanLine.startsWith(CommandPrefix.PILLS)) {
-      console.log('PILLS message detected:', cleanLine)
       const match = cleanLine.match(/^PILLS:(\d+)\/(\d+)/)
-      console.log('Regex match result:', match)
       if (match) {
         const count = parseInt(match[1])
         const lotSize = parseInt(match[2])
-        console.log('Parsed pill count:', count, 'lot size:', lotSize)
         if (!isNaN(count) && !isNaN(lotSize) && count >= 0 && lotSize > 0) {
-          console.log('Returning pillCount:', count)
           return { pillCount: count }
         }
       }
@@ -225,16 +221,19 @@ export class SerialMessageParser {
         return null
       }
 
+      // Only ON, ON:UNSAFE and OFF carry the motor state. The firmware follows them
+      // with diagnostics such as START_PIN_STATE:1, which must not turn it off.
+      const isOn = status === GrinderStatus.ON || status.startsWith('ON:')
+      if (!isOn && status !== GrinderStatus.OFF) return null
+
       const hardware = {
         elevator: currentStatus.hardware?.elevator || ElevatorStatus.IDLE,
         dosing: currentStatus.hardware?.dosing || DosingStatus.IDLE,
-        grinder: currentStatus.hardware?.grinder || GrinderStatus.OFF,
+        grinder: isOn ? GrinderStatus.ON : GrinderStatus.OFF,
         transfer: currentStatus.hardware?.transfer || TransferStatus.CLOSED,
         cap: currentStatus.hardware?.cap || CapStatus.RETRACTED,
         weight: currentStatus.hardware?.weight || 0,
       }
-
-      hardware.grinder = status === GrinderStatus.ON ? GrinderStatus.ON : GrinderStatus.OFF
 
       return { hardware }
     }
@@ -337,33 +336,19 @@ export class SerialMessageParser {
     // EMERGENCY: Physical button events
     if (cleanLine.startsWith(CommandPrefix.EMERGENCY)) {
       const status = cleanLine.substring(CommandPrefix.EMERGENCY.length).trim()
-      console.log(`[EMERGENCY] Received status: "${status}"`)
 
-      // Handle button press/release
       if (status === 'BUTTON_PRESSED' || status === 'ACTIVATED') {
-        console.log('[EMERGENCY] Setting isEmergencyStopped = TRUE')
         return { isEmergencyStopped: true }
-      } else if (status === 'BUTTON_RELEASED' || status === 'DEACTIVATED') {
-        console.log('[EMERGENCY] Setting isEmergencyStopped = FALSE')
-        return { isEmergencyStopped: false }
       }
 
-      // Ignore other emergency messages
-      console.log(`[EMERGENCY] Ignored status: "${status}"`)
+      // Releasing the button does not unblock the controller, only RESET does. Keep
+      // the emergency on screen so the operator still has the Reset button.
       return null
     }
 
     // START: Physical start button events
     if (cleanLine.startsWith('START:')) {
-      const status = cleanLine.substring(6).trim()
-
-      // Just log these for now, UI can handle start button differently
-      if (status === 'BUTTON_PRESSED') {
-        console.log('Physical START button pressed')
-      } else if (status === 'BUTTON_RELEASED') {
-        console.log('Physical START button released')
-      }
-
+      // Informational only: cycles are started from the app
       return null
     }
 

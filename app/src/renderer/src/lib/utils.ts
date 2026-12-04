@@ -5,13 +5,13 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs))
 }
 
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
+export function debounce<Args extends unknown[]>(
+  func: (...args: Args) => void,
   wait: number
-): (...args: Parameters<T>) => void {
+): (...args: Args) => void {
   let timeout: NodeJS.Timeout | null = null
 
-  return function (...args: Parameters<T>) {
+  return function (...args: Args) {
     if (timeout) clearTimeout(timeout)
     timeout = setTimeout(() => {
       func(...args)

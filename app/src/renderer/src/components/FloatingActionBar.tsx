@@ -6,8 +6,8 @@ import {
   pauseProduction,
   resetSystem,
   resumeProduction,
-  startProduction,
 } from '@renderer/serial/serialCommands'
+import { startBatch } from '@renderer/serial/startBatch'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
 import { usePillTrackingStore } from '@renderer/store/pillTrackingStore'
 import { useUIStore } from '@renderer/store/uiStore'
@@ -31,7 +31,7 @@ export const FloatingActionBar: React.FC = () => {
   const { currentMode } = useUIStore()
 
   return (
-    <div className="bg-background/80 fixed bottom-2 left-1/2 z-40 -translate-x-1/2 transform gap-2 rounded-lg border p-2 shadow-lg backdrop-blur-md">
+    <div className="bg-background/80 fixed bottom-2 left-1/2 z-40 w-[calc(100vw-1rem)] -translate-x-1/2 transform gap-2 rounded-lg border p-2 shadow-lg backdrop-blur-md md:w-auto">
       <ProcessStepper />
       {currentMode === AppMode.AUTO ? <AutoController /> : <ManualController />}
     </div>
@@ -47,13 +47,15 @@ const AutoController: React.FC = () => {
     setRunning,
     setPaused,
     machineState,
+    error,
   } = useControllerStateStore()
-  const { startNewCycle, isTracking, currentCycle, endCycle, exportCycleData } =
-    usePillTrackingStore()
+  const { isTracking, currentCycle, endCycle, exportCycleData } = usePillTrackingStore()
   const [showLotDialog, setShowLotDialog] = useState(false)
 
   // Check if cycle is complete (on RETIRO state and not running)
   const isCycleComplete = machineState === MachineState.RETIRO && !isRunning
+  // The controller ignores START until it is reset from any of these
+  const needsReset = isEmergencyStopped || isCycleComplete || error !== null
 
   const handlePlayPauseToggle = () => {
     if (isEmergencyStopped) {
@@ -78,15 +80,7 @@ const AutoController: React.FC = () => {
   }
 
   const handleLotConfirm = (lotNumber: string) => {
-    console.log('FloatingActionBar - handleLotConfirm called with:', lotNumber)
-    // Start tracking with the lot number
-    startNewCycle(lotNumber)
-    console.log('FloatingActionBar - Sending START command to Arduino')
-    // Then start the production
-    startProduction()
-    // Update running state
-    setRunning(true)
-    setPaused(false)
+    startBatch(lotNumber)
     toast.success(`Producción iniciada - Lote: ${lotNumber}`)
   }
 
@@ -180,13 +174,13 @@ const AutoController: React.FC = () => {
         onOpenChange={setShowLotDialog}
         onConfirm={handleLotConfirm}
       />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <>
           {/* Single Play/Pause Button */}
           <Button
             variant={isRunning && !isPaused ? 'default' : 'secondary'}
             onClick={handlePlayPauseToggle}
-            disabled={isEmergencyStopped}
+            disabled={needsReset}
             className="min-w-[100px]"
           >
             {!isRunning ? (
@@ -207,8 +201,7 @@ const AutoController: React.FC = () => {
             )}
           </Button>
 
-          {/* Reset Button - Show when emergency is activated OR cycle is complete */}
-          {(isEmergencyStopped || isCycleComplete) && (
+          {needsReset && (
             <Button
               variant={isCycleComplete ? 'default' : 'secondary'}
               onClick={handleReset}
@@ -282,7 +275,7 @@ const ManualController: React.FC = () => {
 
   // Simplified MANUAL mode - only Emergency and Reset when needed
   return (
-    <div className="flex gap-4">
+    <div className="flex flex-wrap gap-2 md:gap-4">
       {/* Safety Toggle */}
       <Button
         variant={physicalRestrictions ? 'default' : 'destructive'}
