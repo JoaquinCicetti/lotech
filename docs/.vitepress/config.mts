@@ -52,6 +52,8 @@ export default defineConfig({
         'Machine design and logo by <a href="https://www.instagram.com/lotec.t4/">Lotec</a>. Software released under the MIT License.'
     }
   },
+  // The landing page loads the machine's model from the app
+  vite: { server: { fs: { allow: ['../..', '..'] } } },
   // The simulator is not part of this build, so VitePress cannot see it.
   ignoreDeadLinks: [/^\/simulator\//]
 })
