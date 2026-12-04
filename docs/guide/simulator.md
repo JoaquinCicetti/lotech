@@ -8,7 +8,7 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Go faster.** Use **2x** or **4x** in the **Simulador** panel.
 
-**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
+**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage, the pill count and the last weight. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
 
 **Break something.** Under **Provocar un problema**:
 

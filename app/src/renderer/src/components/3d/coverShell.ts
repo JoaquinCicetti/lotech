@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import logoSvg from '../../assets/logo.svg?raw'
+import { createControls, ScreenText } from './coverControls'
 
 // An outer cover for the machine, drawn around the model's real size. It is an illustration:
 // the real machine does not have one. The landing page in docs/ uses this file too.
@@ -37,11 +38,42 @@ const outline = (inset: number): Corner[] => [
   [RIGHT + inset, FLOOR + inset, 5],
 ]
 
+/** How far the lower body stands out in front of the upper band, and the radius of its lip */
+const PROUD = 5
+const LIP = 6
+
+/**
+ * The lower body. Its top edge is a low shelf on the left, a ramp and a high shelf on the
+ * right, at 40% and 55% of the height, with bends wide enough to read as one swoosh.
+ * Its corners have to be wider than its lip, or the openings in it would be filled.
+ */
+const LOWER: Corner[] = [
+  [LEFT, FLOOR, 10],
+  [LEFT, 120, 10],
+  [166, 120, 24],
+  [92, 165, 24],
+  [RIGHT, 165, 10],
+  [RIGHT, FLOOR, 10],
+]
+
+/**
+ * The pocket above the low shelf, for the controls. As with the visor, the round edge makes
+ * it EDGE wider at the face. Its lower side is hidden behind the lower body.
+ */
+const POCKET: Corner[] = [
+  [232, 106, 6],
+  [232, 190, 10],
+  [98, 190, 14],
+  [98, 112, 6],
+]
+/** Its back wall, 28 mm behind the face of the lower body */
+const POCKET_BACK = 44
+
 /** The opening in front of the jar */
 const BAY: Corner[] = [
   [53, 24, 14],
-  [53, 164, 14],
-  [-53, 164, 14],
+  [53, 143, 14],
+  [-53, 143, 14],
   [-53, 24, 14],
 ]
 
@@ -51,10 +83,10 @@ const BAY: Corner[] = [
  * cannot be wider, or it would cut into the round edges of the cover itself.
  */
 const VISOR: Corner[] = [
-  [51, 208, 8],
-  [51, 268, 8],
-  [-62, 268, 8],
-  [-62, 208, 8],
+  [51, 197, 8],
+  [51, 257, 8],
+  [-62, 257, 8],
+  [-62, 197, 8],
 ]
 /** How far the visor lies behind the face, and its thickness */
 const VISOR_INSET = 2
@@ -65,6 +97,13 @@ const grow = (corners: Corner[], by: number): Corner[] => {
   const middle = (corners[0][1] + corners[1][1]) / 2
   return corners.map(([z, y, r]) => [z + Math.sign(z) * by, y + Math.sign(y - middle) * by, r + by])
 }
+
+const growPocket = (by: number): Corner[] =>
+  POCKET.map(([z, y, r], i) => [
+    z + (i < 2 ? by : -by),
+    y + (i === 1 || i === 2 ? by : -by),
+    r + by,
+  ])
 
 /** Draws a polygon with round corners. Extruding goes along X, which turns Z around. */
 function trace<T extends THREE.Path>(path: T, corners: Corner[]): T {
@@ -154,6 +193,7 @@ export interface Shell {
   group: THREE.Group
   /** One colour for each light given to createShell, and a brightness from 0 to 1 */
   setLights: (colors: THREE.Color[], brightness: number) => void
+  setScreen: (text: ScreenText) => void
   setOpacity: (opacity: number) => void
   dispose: () => void
 }
@@ -166,9 +206,11 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   // Holes go round the other way, or their sides would face into the wall
   walls.holes.push(trace(new THREE.Path(), outline(WALL).reverse()))
   const front = trace(new THREE.Shape(), outline(0))
-  for (const opening of [BAY, VISOR]) {
+  for (const opening of [BAY, VISOR, POCKET]) {
     front.holes.push(trace(new THREE.Path(), [...opening].reverse()))
   }
+  const lower = trace(new THREE.Shape(), LOWER)
+  lower.holes.push(trace(new THREE.Path(), [...BAY].reverse()))
 
   const paint = new THREE.MeshPhysicalMaterial({
     color: '#d3dbe0',
@@ -183,18 +225,64 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false })
   depthOnly.transparent = true
 
-  for (const geometry of [
-    extrude(walls, BACK, { depth: FRONT - BACK, bevelEnabled: false }),
-    extrude(front, FRONT, PANEL),
-    extrude(trace(new THREE.Shape(), outline(0)), BACK, PANEL),
-  ]) {
+  const addSolid = (geometry: THREE.BufferGeometry, material: THREE.Material): void => {
     const depth = new THREE.Mesh(geometry, depthOnly)
     depth.renderOrder = 10
-    const surface = new THREE.Mesh(geometry, paint)
+    const surface = new THREE.Mesh(geometry, material)
     surface.renderOrder = 11
     surface.receiveShadow = true
     group.add(depth, surface)
   }
+  for (const geometry of [
+    extrude(walls, BACK, { depth: FRONT - BACK, bevelEnabled: false }),
+    extrude(front, FRONT, PANEL),
+    extrude(lower, FRONT + EDGE + PROUD - LIP, {
+      ...PANEL,
+      bevelThickness: LIP,
+      bevelSize: LIP,
+      bevelOffset: -LIP,
+    }),
+    extrude(trace(new THREE.Shape(), outline(0)), BACK, PANEL),
+  ]) {
+    addSolid(geometry, paint)
+  }
+
+  const recess = new THREE.MeshStandardMaterial({
+    color: '#2a2a2a',
+    roughness: 0.8,
+    transparent: true,
+  })
+  const tub = trace(new THREE.Shape(), growPocket(3))
+  tub.holes.push(trace(new THREE.Path(), [...POCKET].reverse()))
+  // The shelf and the ramp go on into the pocket
+  const shelf = trace(new THREE.Shape(), [
+    [233, 100, 1],
+    [233, 119, 1],
+    [166, 119, 24],
+    [97, 156, 1],
+    [97, 100, 1],
+  ])
+  const block = { bevelEnabled: false }
+  addSolid(extrude(tub, POCKET_BACK, { ...block, depth: FRONT - POCKET_BACK }), recess)
+  addSolid(
+    extrude(trace(new THREE.Shape(), growPocket(3)), POCKET_BACK - 1, { ...block, depth: 1 }),
+    recess
+  )
+  addSolid(extrude(shelf, POCKET_BACK, { ...block, depth: FRONT + 2 - POCKET_BACK }), recess)
+  // Holds the module, and hides the plate of the machine that reaches in here
+  addSolid(new THREE.BoxGeometry(20, 60, 28).translate(POCKET_BACK + 9, 136, 177), recess)
+
+  const controls = createControls()
+  controls.group.position.set(62, 127, 227)
+  for (const material of controls.materials) material.transparent = true
+  for (const solid of controls.solids) {
+    const depth = new THREE.Mesh(solid.geometry, depthOnly)
+    depth.renderOrder = 10
+    solid.renderOrder = 11
+    controls.group.add(depth)
+  }
+  controls.setScreen({ title: 'Lotec', value: '0 / 20', note: 'control de calidad de pastillas' })
+  group.add(controls.group)
 
   // A dark lining, so that the windows look smoked and the machine stands out behind them
   const dark = new THREE.MeshStandardMaterial({
@@ -224,9 +312,9 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
     depthWrite: false,
     toneMapped: false,
   })
-  const logo = new THREE.Mesh(new THREE.PlaneGeometry(134, 134 * (209.96 / 344.01)), badge)
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(122, 122 * (209.96 / 344.01)), badge)
   logo.rotation.y = Math.PI / 2
-  logo.position.set(FRONT + EDGE + 0.4, 122, 157)
+  logo.position.set(FRONT + EDGE + PROUD + 0.4, 60, 164)
   logo.renderOrder = 12
 
   // A dark frame around the bay
@@ -239,7 +327,7 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
     transparent: true,
   })
   const frame = new THREE.Mesh(
-    extrude(frameShape, FRONT - EDGE, { depth: EDGE * 2 + 1, bevelEnabled: false }),
+    extrude(frameShape, FRONT - EDGE, { depth: EDGE * 2 + PROUD + 1, bevelEnabled: false }),
     graphite
   )
   frame.renderOrder = 12
@@ -251,7 +339,7 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
     depthWrite: false,
   })
   const door = new THREE.Mesh(
-    extrude(trace(new THREE.Shape(), BAY), FRONT, { depth: 2, bevelEnabled: false }),
+    extrude(trace(new THREE.Shape(), BAY), FRONT + PROUD, { depth: 2, bevelEnabled: false }),
     smoked
   )
   door.renderOrder = 12
@@ -312,10 +400,13 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
   return {
     group,
     setLights,
+    setScreen: controls.setScreen,
     setOpacity(opacity) {
       group.visible = opacity > 0.002
       paint.opacity = opacity
       dark.opacity = opacity
+      recess.opacity = opacity
+      for (const material of controls.materials) material.opacity = opacity
       badge.opacity = opacity
       graphite.opacity = opacity
       smoked.opacity = 0.5 * opacity
@@ -327,7 +418,21 @@ export async function createShell(lights: THREE.Vector3[] = []): Promise<Shell> 
         if (object instanceof THREE.Mesh) object.geometry.dispose()
       })
       badge.map?.dispose()
-      for (const material of [paint, depthOnly, dark, badge, graphite, smoked, tinted, glass])
+      for (const material of controls.materials) {
+        if (material instanceof THREE.MeshBasicMaterial) material.map?.dispose()
+        material.dispose()
+      }
+      for (const material of [
+        paint,
+        depthOnly,
+        recess,
+        dark,
+        badge,
+        graphite,
+        smoked,
+        tinted,
+        glass,
+      ])
         material.dispose()
     },
   }
