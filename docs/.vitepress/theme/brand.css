@@ -5,22 +5,29 @@
   --vp-c-brand-2: #0b7fca;
   --vp-c-brand-3: #0970b3;
   --vp-c-brand-soft: rgb(47 164 221 / 14%);
-  /* Behind the machine: the logo's palest blue */
-  --lotec-stage: #e8f4f9;
-  --lotec-quiet: #d3e7f0;
-  --lotec-text: #3b4a54;
+  /* Behind the machine, in both themes */
+  --lotec-space: #070f19;
 }
 
 .dark {
   --vp-c-brand-1: #58b8e6;
   --vp-c-brand-2: #2fa4dd;
   --vp-c-brand-3: #0970b3;
-  --lotec-stage: #14232d;
-  --lotec-quiet: #2a404d;
-  --lotec-text: #bccad2;
 }
 
-/* On the landing page the bar belongs to the machine's background */
-.Layout:has(.story) {
-  --vp-nav-bg-color: var(--lotec-stage);
+/* The landing page opens in the dark, so its bar is dark in both themes */
+.Layout:has(.story) .VPNav {
+  --vp-nav-bg-color: var(--lotec-space);
+  --vp-nav-screen-bg-color: var(--lotec-space);
+  --vp-c-bg: var(--lotec-space);
+  --vp-c-bg-alt: #16232f;
+  --vp-c-bg-soft: #16232f;
+  --vp-c-bg-elv: #16232f;
+  --vp-c-text-1: #fff;
+  --vp-c-text-2: #b4c4cf;
+  --vp-c-text-3: #8fa2af;
+  --vp-c-divider: #263645;
+  --vp-c-gutter: #16232f;
+  --vp-c-brand-1: #58b8e6;
+  color: #fff;
 }

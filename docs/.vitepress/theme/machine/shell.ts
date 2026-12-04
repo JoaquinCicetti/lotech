@@ -1,0 +1,203 @@
+import * as THREE from 'three'
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import logoSvg from '../../../../app/src/renderer/src/assets/logo.svg?raw'
+
+// An outer cover for the machine, drawn for this page around the model's real size.
+// Millimetres, Y up. The front faces +X, and +Z is on the left when seen from there.
+
+const BACK = -144
+const FRONT = 59
+/** Half the thickness of the front and back panels, and the radius of their edges */
+const EDGE = 8
+const WALL = 3
+const FLOOR = -1
+const DECK = 214.5
+const TOP = 299
+/** Where the low part, under the wheel, meets the tall part, around the grinder */
+const STEP = 71
+const LEFT = 257
+const RIGHT = -82
+
+type Corner = [z: number, y: number, radius: number]
+
+const outline = (inset: number): Corner[] => [
+  [LEFT - inset, FLOOR + inset, 5],
+  [LEFT - inset, DECK - inset, 24 - inset],
+  [STEP - inset, DECK - inset, 12 + inset],
+  [STEP - inset, TOP - inset, 26 - inset],
+  [RIGHT + inset, TOP - inset, 26 - inset],
+  [RIGHT + inset, FLOOR + inset, 5]
+]
+
+/** The opening in front of the jar */
+const BAY: Corner[] = [
+  [53, 24, 14],
+  [53, 164, 14],
+  [-53, 164, 14],
+  [-53, 24, 14]
+]
+
+/** Draws a polygon with round corners. Extruding goes along X, which turns Z around. */
+function trace<T extends THREE.Path>(path: T, corners: Corner[]): T {
+  const points = corners.map(([z, y]) => new THREE.Vector2(-z, y))
+  corners.forEach(([, , radius], i) => {
+    const corner = points[i]
+    const before = points.at(i - 1)!
+    const after = points[(i + 1) % points.length]
+    const start = corner.clone().add(before.clone().sub(corner).setLength(radius))
+    const end = corner.clone().add(after.clone().sub(corner).setLength(radius))
+    if (i === 0) path.moveTo(start.x, start.y)
+    else path.lineTo(start.x, start.y)
+    path.quadraticCurveTo(corner.x, corner.y, end.x, end.y)
+  })
+  path.closePath()
+  return path
+}
+
+const extrude = (
+  shape: THREE.Shape,
+  from: number,
+  options: THREE.ExtrudeGeometryOptions
+): THREE.BufferGeometry =>
+  toCreasedNormals(new THREE.ExtrudeGeometry(shape, { curveSegments: 14, ...options }), 0.5)
+    .rotateY(Math.PI / 2)
+    .translate(from, 0, 0)
+
+const PANEL: THREE.ExtrudeGeometryOptions = {
+  depth: 0.01,
+  bevelThickness: EDGE,
+  bevelSize: EDGE,
+  bevelOffset: -EDGE,
+  bevelSegments: 8
+}
+
+export interface Shell {
+  group: THREE.Group
+  setOpacity: (opacity: number) => void
+}
+
+export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
+  const group = new THREE.Group()
+
+  const walls = trace(new THREE.Shape(), outline(0))
+  // Holes go round the other way, or their sides would face into the wall
+  walls.holes.push(trace(new THREE.Path(), outline(WALL).reverse()))
+  const front = trace(new THREE.Shape(), outline(0))
+  front.holes.push(trace(new THREE.Path(), [...BAY].reverse()))
+
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: '#d3dbe0',
+    roughness: 0.38,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.3,
+    transparent: true
+  })
+  // Drawn first and only into the depth buffer, so that the cover fades as one surface
+  // and its inner walls never show through it
+  const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false })
+  depthOnly.transparent = true
+
+  for (const geometry of [
+    extrude(walls, BACK, { depth: FRONT - BACK, bevelEnabled: false }),
+    extrude(front, FRONT, PANEL),
+    extrude(trace(new THREE.Shape(), outline(0)), BACK, PANEL)
+  ]) {
+    const depth = new THREE.Mesh(geometry, depthOnly)
+    depth.renderOrder = 10
+    const surface = new THREE.Mesh(geometry, paint)
+    surface.renderOrder = 11
+    surface.receiveShadow = true
+    group.add(depth, surface)
+  }
+
+  const badge = new THREE.MeshBasicMaterial({
+    map: await drawLogo(),
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false
+  })
+  const logo = new THREE.Mesh(new THREE.PlaneGeometry(134, 134 * (209.96 / 344.01)), badge)
+  logo.rotation.y = Math.PI / 2
+  logo.position.set(FRONT + EDGE + 0.4, 122, 157)
+  logo.renderOrder = 12
+
+  // A dark frame around the bay
+  const frameShape = trace(new THREE.Shape(), BAY)
+  const inner: Corner[] = BAY.map(([z, y, r]) => [
+    z - Math.sign(z) * 4,
+    y + (y < 90 ? 4 : -4),
+    r - 4
+  ])
+  frameShape.holes.push(trace(new THREE.Path(), inner.reverse()))
+  const graphite = new THREE.MeshStandardMaterial({
+    color: '#26313a',
+    roughness: 0.45,
+    metalness: 0.3,
+    transparent: true
+  })
+  const frame = new THREE.Mesh(
+    extrude(frameShape, FRONT - EDGE, { depth: EDGE * 2 + 1, bevelEnabled: false }),
+    graphite
+  )
+  frame.renderOrder = 12
+
+  const smoked = new THREE.MeshPhysicalMaterial({
+    color: '#081520',
+    roughness: 0.08,
+    transparent: true,
+    depthWrite: false
+  })
+  const door = new THREE.Mesh(
+    extrude(trace(new THREE.Shape(), BAY), FRONT, { depth: 2, bevelEnabled: false }),
+    smoked
+  )
+  door.renderOrder = 12
+
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: '#d8eefa',
+    roughness: 0.06,
+    transparent: true,
+    depthWrite: false
+  })
+  const radius = 86
+  const height = 26
+  const profile = [
+    [radius, 0],
+    [radius, height - 6],
+    [radius - 1.8, height - 1.8],
+    [radius - 6, height],
+    [0, height]
+  ].map(([x, y]) => new THREE.Vector2(x, y))
+  const lid = new THREE.Mesh(new THREE.LatheGeometry(profile, 96), glass)
+  lid.position.set(wheel.x, DECK, wheel.z)
+  lid.renderOrder = 13
+  group.add(logo, door, frame, lid)
+
+  return {
+    group,
+    setOpacity(opacity) {
+      group.visible = opacity > 0.002
+      paint.opacity = opacity
+      badge.opacity = opacity
+      graphite.opacity = opacity
+      smoked.opacity = 0.5 * opacity
+      glass.opacity = 0.2 * opacity
+    }
+  }
+}
+
+async function drawLogo(): Promise<THREE.Texture> {
+  const image = new Image()
+  // Firefox only draws an SVG that says how big it is
+  const sized = logoSvg.replace('<svg ', '<svg width="1376" height="840" ')
+  image.src = `data:image/svg+xml,${encodeURIComponent(sized)}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = 1376
+  canvas.height = 840
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
