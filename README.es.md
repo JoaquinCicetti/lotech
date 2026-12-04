@@ -1,0 +1,20 @@
+# Lotech
+
+Una máquina que dosifica pastillas de a una, pesa cada una, muele el lote y tapa el frasco. Este repositorio incluye el firmware para Arduino, la aplicación de escritorio que la controla y un simulador que funciona en el navegador.
+
+**[Abrir el simulador](https://joaquincicetti.github.io/lotech/simulator/)** · [Documentación (en inglés)](https://joaquincicetti.github.io/lotech/) · [Descargar para Windows](https://github.com/JoaquinCicetti/lotech/releases) · [In English](README.md)
+
+## Usar la máquina
+
+1. Descargue el instalador más reciente desde [Releases](https://github.com/JoaquinCicetti/lotech/releases) y ejecútelo.
+2. Conecte el Arduino Mega 2560 por USB.
+3. Abra Lotech, elija el puerto y presione **Conectar**.
+4. Cargue las pastillas y coloque un frasco vacío.
+5. Pase a modo **Auto**, presione **Iniciar** e ingrese el número de lote.
+6. Al terminar, guarde el reporte, retire el frasco y presione **Reiniciar Ciclo**.
+
+## Seguridad
+
+Lotech es un prototipo, no un dispositivo médico ni farmacéutico certificado. Tiene partes móviles y un molinillo conectado a la red eléctrica. Quien construya una es responsable de que sea segura.
+
+Publicado bajo la [licencia MIT](LICENSE).

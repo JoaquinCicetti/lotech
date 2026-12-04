@@ -1,0 +1,31 @@
+# Using the simulator
+
+The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol).
+
+## Things to try
+
+**Run a batch.** Press **Run a demo batch** to process three pills. The bar at the bottom shows the current stage. At the end you can download the same CSV report the desktop app saves.
+
+**Go faster.** Use **2x** or **4x** in the Simulator panel.
+
+**Break something.** Under *Cause a problem*:
+
+| Button | What happens |
+| --- | --- |
+| Hold emergency button | Everything stops. Releasing the button is not enough to continue: you also have to press **Reset**. |
+| Jam the elevator | If the elevator cannot reach its end position in time, the batch stops with an error. |
+| Unplug the load cell | Weighing times out and the batch continues without weights. |
+
+**Drive it by hand.** Switch to **Manual** and open the settings panel at the top left. Each part has its own controls. Try starting the grinder (*Molinillo*) with the elevator down: the controller refuses.
+
+**Type commands.** Open the console at the top right and send `STATUS` or `GET:DELAYS`.
+
+**Look around.** Choose **Libre** in the camera bar, then drag to rotate and scroll to zoom.
+
+## What is simulated
+
+The stages, timings, safety checks, settings and messages follow the firmware. The physics is simple: the elevator moves at the configured speed, and each pill weighs about one gram with some variation.
+
+It does not model pills getting stuck, motors losing steps or electrical noise. Use it to learn the machine, not to choose settings for a real one.
+
+Settings are kept in your browser. To restore the defaults, send `RESET:SETTINGS` in the console and reconnect.
