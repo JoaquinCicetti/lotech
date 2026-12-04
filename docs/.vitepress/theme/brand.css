@@ -5,56 +5,22 @@
   --vp-c-brand-2: #0b7fca;
   --vp-c-brand-3: #0970b3;
   --vp-c-brand-soft: rgb(47 164 221 / 14%);
+  /* Behind the machine: the logo's palest blue */
+  --lotec-stage: #e8f4f9;
+  --lotec-quiet: #d3e7f0;
+  --lotec-text: #3b4a54;
 }
 
 .dark {
   --vp-c-brand-1: #58b8e6;
   --vp-c-brand-2: #2fa4dd;
   --vp-c-brand-3: #0970b3;
+  --lotec-stage: #14232d;
+  --lotec-quiet: #2a404d;
+  --lotec-text: #bccad2;
 }
 
-/* The app is what people come to see, so show it large, with the pills from the logo behind it */
-.VPHero .image-bg {
-  width: 440px;
-  height: 440px;
-  background: url('/mark.svg') center / contain no-repeat;
-  opacity: 0.18;
-}
-
-.VPHero .image-src {
-  width: 100%;
-  max-width: 600px;
-  max-height: none;
-  border-radius: 10px;
-  box-shadow: 0 16px 40px rgb(9 62 99 / 22%);
-}
-
-@media (min-width: 960px) {
-  .VPHero .main .tagline {
-    max-width: 500px;
-  }
-}
-
-@media (max-width: 959px) {
-  .VPHero .image-container {
-    width: 100%;
-    height: auto;
-    padding: 0 24px 40px;
-  }
-
-  .VPHero .image {
-    margin: 0 -24px;
-  }
-
-  .VPHero .image-src {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-  }
-
-  .VPHero .image-bg {
-    width: 280px;
-    height: 280px;
-  }
+/* On the landing page the bar belongs to the machine's background */
+.Layout:has(.story) {
+  --vp-nav-bg-color: var(--lotec-stage);
 }
