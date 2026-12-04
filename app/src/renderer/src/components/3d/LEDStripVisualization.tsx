@@ -2,6 +2,8 @@ import { useSettingsStore } from '@renderer/store/settingsStore'
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
 
+const LIGHT_LIFT = 0.15
+
 interface LEDStripVisualizationProps {
   /** Position offset to match the machine model */
   modelPosition: [number, number, number]
@@ -91,20 +93,21 @@ export const LEDStripVisualization: React.FC<LEDStripVisualizationProps> = (prop
 
         return (
           <group key={index} position={pos}>
-            {/* LED bulb (small sphere) - with emissive glow */}
             <mesh>
               <sphereGeometry args={[0.03, 8, 8]} />
-              <meshStandardMaterial color={isOn ? ledColor : new THREE.Color(0.1, 0.1, 0.1)} />
+              {isOn ? (
+                // Not tone mapped, so it looks like a light and not like a painted ball
+                <meshBasicMaterial color={ledColor} toneMapped={false} />
+              ) : (
+                <meshStandardMaterial color="#1a1a1a" />
+              )}
             </mesh>
 
-            {/* Spotlight to illuminate machine - only every 3rd LED, pointed up at 45° */}
+            {/* One light for every three LEDs is enough, and much cheaper to draw */}
             {isOn && index % 3 === 0 && (
-              <spotLight
-                color={ledColor}
-                intensity={brightnessFactor * 0.5}
-                angle={Math.PI}
-                penumbra={0.01}
-                position={[0, 0, 0]}
+              <pointLight
+                args={[ledColor, brightnessFactor * 1.5, 4]}
+                position={[0, LIGHT_LIFT, 0]}
               />
             )}
           </group>

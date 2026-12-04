@@ -33,6 +33,13 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
   const loadCellRef = useRef<THREE.Object3D>(null!)
 
   useEffect(() => {
+    scene.traverse((part) => {
+      part.castShadow = true
+      part.receiveShadow = true
+    })
+  }, [scene])
+
+  useEffect(() => {
     elevatorRef.current = nodes['Body3005']
     containerRef.current = nodes['Frasco_FINAL_ABSOLUTO_318_v5']
     wheelRef.current = nodes['Ruleta_Termoformada']

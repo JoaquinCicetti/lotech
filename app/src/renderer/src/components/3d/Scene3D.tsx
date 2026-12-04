@@ -4,12 +4,12 @@ import { SCENE_COLORS } from '@renderer/constants/theme'
 import React, { Suspense, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { SystemStatus } from '../../types'
-import { Background360 } from './Background360'
 import { CameraController } from './CameraController'
 import { ElevatorIndicators } from './ElevatorIndicators'
 import { LEDStripVisualization } from './LEDStripVisualization'
 import { Lighting } from './Lighting'
 import { MachineModel } from './MachineModel'
+import { Room } from './Room'
 import { Workbench } from './Workbench'
 
 function hasWebGL(): boolean {
@@ -46,9 +46,10 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
       }}
     >
       <Canvas
+        shadows
         camera={{ fov: 50, position: [9, 11, -15] }}
         gl={{
-          antialias: false,
+          antialias: true,
           powerPreference: 'high-performance',
           alpha: false,
           stencil: false,
@@ -60,12 +61,8 @@ export const Scene3D: React.FC<Scene3DProps> = (props) => {
         <Suspense fallback={null}>
           <CameraController autoRotate={false} />
 
-          {/* 360 Background */}
-          <Background360 />
-
-          {/* Lighting */}
           <Lighting isConnected={isConnected} />
-
+          <Room />
           <Workbench />
 
           <MachineModel
