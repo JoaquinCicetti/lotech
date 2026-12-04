@@ -3,8 +3,9 @@ import type { SystemStatus } from '@renderer/types'
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { Group } from 'three'
-import { AnimationController } from './AnimationController'
 import { MODEL_SCALE } from './animation/constants'
+import { AnimationController } from './AnimationController'
+import { Solenoids } from './Solenoids'
 
 // const MODEL_URL = '/model.glb'
 const MODEL_URL = new URL('../../assets/model.glb', import.meta.url).href
@@ -45,6 +46,7 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
   return (
     <group ref={groupRef} position={position}>
       <primitive object={scene} scale={MODEL_SCALE} />
+      <Solenoids nodes={nodes} hardware={systemStatus.hardware} />
       <AnimationController
         systemStatus={systemStatus}
         elevatorRef={elevatorRef}
