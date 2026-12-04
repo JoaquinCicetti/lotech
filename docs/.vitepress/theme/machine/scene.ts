@@ -12,6 +12,10 @@ import { createBackdrop } from './backdrop'
 
 const PILL_BLUE = '#1292d8'
 const ACTIVE_BLUE = new THREE.Color('#5cc0ee')
+const RIM_BLUE = new THREE.Color('#7fcbf3')
+const LAMP_OPEN = new THREE.Vector3(330, 620, 330)
+const LAMP_CLOSED = new THREE.Vector3(120, 720, 330)
+const WHITE = new THREE.Color('#ffffff')
 
 const LIFT = 70
 const STROKE = 20
@@ -60,7 +64,7 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  { target: [-42, 132, 88], distance: 1010, azimuth: 37, elevation: 30 },
+  { target: [-34, 138, 88], distance: 1130, azimuth: 33, elevation: 33 },
   { target: [-25, 125, 45], distance: 690, azimuth: 32, elevation: 14 },
   { target: [-40, 215, 150], distance: 430, azimuth: 28, elevation: 52 },
   { target: [-5, 200, 112], distance: 300, azimuth: 20, elevation: 28 },
@@ -135,11 +139,9 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   const pmrem = new THREE.PMREMGenerator(renderer)
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04)
   scene.environment = environment.texture
-  scene.environmentIntensity = 0.42
   pmrem.dispose()
 
   const lamp = new THREE.DirectionalLight('#fff8ef', 2.1)
-  lamp.position.set(330, 620, 330)
   lamp.target.position.set(-40, 100, 85)
   lamp.castShadow = true
   lamp.shadow.mapSize.set(2048, 2048)
@@ -156,9 +158,10 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   scene.add(lamp, lamp.target)
 
   // Separates the machine from the dark behind it
-  const rim = new THREE.DirectionalLight('#7fcbf3', 2.2)
+  const rim = new THREE.DirectionalLight('#ffffff', 2.2)
   rim.position.set(-420, 260, -380)
-  const shell = await createShell()
+  const shell = createShell()
+  shell.setStatus('#2fa4dd')
   const pageColor = getComputedStyle(renderer.domElement).getPropertyValue('--lotec-space').trim()
   const backdrop = createBackdrop(pageColor)
   scene.add(rim, model, shell.group)
@@ -341,7 +344,14 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
     }
 
     // The cover clears before the first step begins
-    shell.setOpacity(1 - smoothstep(time, 0.12, 0.62))
+    const opened = smoothstep(time, 0.12, 0.62)
+    shell.setOpacity(1 - opened)
+    // Blue on the steel, but plain on the cover, which is white
+    rim.color.copy(WHITE).lerp(RIM_BLUE, opened)
+    rim.intensity = lerp(0.7, 2.2, opened)
+    // High above the closed cover, so the ledge across its front catches the light
+    lamp.position.lerpVectors(LAMP_CLOSED, LAMP_OPEN, opened)
+    scene.environmentIntensity = lerp(0.3, 0.42, opened)
     waitingMaterial.opacity = 1 - 0.8 * presence(time, Beat.Weigh)
 
     for (const { parts, opacity, beats } of COVERS) {
