@@ -5,6 +5,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // The same file the app uses, so the two always show the same machine
 import modelUrl from '../../../../app/src/renderer/src/assets/model.glb?url'
 
+import { createShell } from './shell'
+import { createStars } from './stars'
+
 // Everything here is in millimetres, with Y up, like the machine's own drawings.
 
 const PILL_BLUE = '#1292d8'
@@ -57,8 +60,8 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  { target: [-42, 118, 85], distance: 930, azimuth: 46, elevation: 34 },
-  { target: [-25, 125, 45], distance: 690, azimuth: 34, elevation: 14 },
+  { target: [-42, 132, 88], distance: 1010, azimuth: 37, elevation: 30 },
+  { target: [-25, 125, 45], distance: 690, azimuth: 32, elevation: 14 },
   { target: [-40, 215, 150], distance: 430, azimuth: 28, elevation: 52 },
   { target: [-5, 200, 112], distance: 300, azimuth: 20, elevation: 28 },
   { target: [0, 165, 60], distance: 480, azimuth: 8, elevation: 10 },
@@ -123,6 +126,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   const model = (await loader.loadAsync(modelUrl)).scene
   model.scale.setScalar(1000)
 
+  renderer.autoClear = false
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -131,10 +135,10 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   const pmrem = new THREE.PMREMGenerator(renderer)
   const environment = pmrem.fromScene(new RoomEnvironment(), 0.04)
   scene.environment = environment.texture
-  scene.environmentIntensity = 0.9
+  scene.environmentIntensity = 0.42
   pmrem.dispose()
 
-  const lamp = new THREE.DirectionalLight('#ffffff', 2.4)
+  const lamp = new THREE.DirectionalLight('#fff8ef', 2.1)
   lamp.position.set(330, 620, 330)
   lamp.target.position.set(-40, 100, 85)
   lamp.castShadow = true
@@ -151,14 +155,12 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   })
   scene.add(lamp, lamp.target)
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(3000, 3000),
-    new THREE.ShadowMaterial({ color: '#0a3a5a', opacity: 0.14 })
-  )
-  floor.rotation.x = -Math.PI / 2
-  floor.position.y = -9
-  floor.receiveShadow = true
-  scene.add(floor, model)
+  // Separates the machine from the dark behind it
+  const rim = new THREE.DirectionalLight('#7fcbf3', 2.2)
+  rim.position.set(-420, 260, -380)
+  const shell = await createShell(WHEEL)
+  const stars = createStars()
+  scene.add(rim, model, shell.group)
 
   const part = (name: string): THREE.Mesh => {
     const found = model.getObjectByName(name)
@@ -178,8 +180,8 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
     object.castShadow = object.receiveShadow = true
     if (!(object instanceof THREE.Mesh)) return
     const steel = object.material as THREE.MeshStandardMaterial
-    steel.color.set('#c9ced2')
-    steel.metalness = 0.82
+    steel.color.set('#b4bbc1')
+    steel.metalness = 0.75
     steel.roughness = 0.36
   })
   Object.values(ACTIVE_PARTS).flat().forEach(own)
@@ -337,6 +339,8 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       for (const name of names) materials.get(name)!.material.color.lerp(ACTIVE_BLUE, strength)
     }
 
+    // The cover clears before the first step begins
+    shell.setOpacity(1 - smoothstep(time, 0.12, 0.62))
     waitingMaterial.opacity = 1 - 0.8 * presence(time, Beat.Weigh)
 
     for (const { parts, opacity, beats } of COVERS) {
@@ -383,6 +387,8 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       .add(target)
     camera.lookAt(target)
 
+    stars.move((SHOTS[0].azimuth - THREE.MathUtils.radToDeg(azimuth)) / 60, time / SHOTS.length)
+
     const toSteps = from === Beat.Intro ? blend : 1
     const { width, height } = size
     camera.setViewOffset(
@@ -402,6 +408,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       framing = newFraming
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, width < 768 ? 1.75 : 2))
       renderer.setSize(width, height, false)
+      stars.resize(width / height, renderer.getPixelRatio())
       camera.aspect = width / height
       // The shots are framed for a wide screen. A narrow one has to stand further back.
       fit = Math.max(1, 1.15 / camera.aspect)
@@ -411,14 +418,20 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       pose(time)
       light(time)
       film(time, sway)
+      renderer.clear()
+      renderer.render(stars.scene, stars.camera)
+      renderer.clearDepth()
       renderer.render(scene, camera)
     },
     dispose() {
-      scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return
-        object.geometry.dispose()
-        object.material.dispose()
-      })
+      for (const root of [scene, stars.scene]) {
+        root.traverse((object) => {
+          if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return
+          object.geometry.dispose()
+          object.material.map?.dispose()
+          object.material.dispose()
+        })
+      }
       environment.dispose()
       lamp.dispose()
       renderer.dispose()

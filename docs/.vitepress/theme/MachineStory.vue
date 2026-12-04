@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
         <h1>One pill at a time</h1>
         <p>
           Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar.
-          Scroll to follow a batch through it.
+          Scroll to look inside and follow a batch through it.
         </p>
         <div class="actions">
           <a class="button main" :href="withBase('/simulator/')" target="_self"
@@ -159,7 +159,9 @@ onBeforeUnmount(() => {
         </div>
         <p class="credit">
           Machine designed and built by
-          <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>
+          <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
+          <br />
+          The white cover is an illustration.
         </p>
       </div>
     </header>
@@ -168,8 +170,7 @@ onBeforeUnmount(() => {
       <li v-for="(step, index) in steps" :key="step.title" data-beat>
         <div class="step-text">
           <h2>
-            <span class="number">{{ index + 1 }}</span
-            >{{ step.title }}
+            <span class="number">{{ index + 1 }}</span>{{ step.title }}
           </h2>
           <p>{{ step.text }}</p>
         </div>
@@ -197,7 +198,11 @@ onBeforeUnmount(() => {
   --edge: max(24px, calc((100vw - 1152px) / 2));
   position: relative;
   margin-top: calc(var(--vp-nav-height) * -1);
-  background: var(--lotec-stage);
+  color: #fff;
+  background: var(--lotec-space);
+  --vp-c-text-1: #fff;
+  --vp-c-text-2: #b9c8d2;
+  --vp-c-brand-1: #58b8e6;
 }
 
 .track {
@@ -206,6 +211,10 @@ onBeforeUnmount(() => {
 }
 
 .stage {
+  /* A faint light behind the machine, in the logo's blue */
+  background:
+    radial-gradient(ellipse 50% 60% at 70% 48%, rgb(47 130 185 / 34%), transparent),
+    radial-gradient(ellipse 70% 50% at 12% 100%, rgb(38 84 130 / 22%), transparent);
   position: sticky;
   top: 0;
   height: 100vh;
@@ -238,7 +247,7 @@ onBeforeUnmount(() => {
   inset: 0;
   background: linear-gradient(
     to right,
-    var(--lotec-stage) calc(var(--edge) + 200px),
+    rgb(7 15 25 / 88%) calc(var(--edge) + 180px),
     transparent calc(var(--edge) + 440px)
   );
 }
@@ -306,7 +315,7 @@ p {
   margin-top: 16px;
   font-size: 18px;
   line-height: 1.6;
-  color: var(--lotec-text);
+  color: var(--vp-c-text-2);
 }
 
 .actions {
@@ -324,7 +333,7 @@ p {
   border-radius: 23px;
   font-weight: 600;
   color: var(--vp-c-text-1);
-  background: var(--lotec-quiet);
+  background: #22343f;
 }
 
 .button.main {
@@ -422,7 +431,7 @@ p {
     margin: 0 auto;
     padding: 20px 22px;
     border-radius: 14px;
-    background: var(--vp-c-bg);
+    background: rgb(13 26 38 / 92%);
   }
 
   .step-text p {
