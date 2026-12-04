@@ -40,7 +40,7 @@ export const ModeSelector: React.FC = () => {
 
   return (
     <Card className="bg-background/80 shadow-lg backdrop-blur-sm">
-      <div className="flex gap-1 p-2">
+      <div className="flex gap-1 p-1 md:p-2">
         {MODES.map((mode) => {
           const isActive = currentMode === mode.id
           const isManual = mode.id === AppMode.MANUAL
@@ -49,7 +49,7 @@ export const ModeSelector: React.FC = () => {
             <button
               key={mode.id}
               onClick={() => handleModeChange(mode)}
-              className={`group relative flex flex-col items-center gap-1 rounded-md px-3 py-2 transition-all ${
+              className={`group relative flex flex-col items-center gap-1 rounded-md px-2 py-2 transition-all md:px-3 ${
                 isActive
                   ? isManual
                     ? 'from-destructive to-destructive/80 text-destructive-foreground bg-gradient-to-br'
@@ -59,7 +59,7 @@ export const ModeSelector: React.FC = () => {
               title={`${mode.label} (${mode.key})`}
             >
               {mode.icon}
-              <span className="text-[10px] font-medium">{mode.label}</span>
+              <span className="text-[10px] font-medium max-md:sr-only">{mode.label}</span>
               <span className="text-muted-foreground absolute -top-1 -right-1 rounded bg-gray-800 px-1 text-[8px] opacity-0 transition-opacity group-hover:opacity-100">
                 {mode.key}
               </span>

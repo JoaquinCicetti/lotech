@@ -1,10 +1,11 @@
 {
   "name": "app",
   "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "description": "Control and monitoring app for the Lotech pill processing machine",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "author": "Joaquin Cicetti",
+  "license": "MIT",
+  "homepage": "https://joaquincicetti.github.io/lotech/",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -13,6 +14,9 @@
     "typecheck": "pnpm run typecheck:node && pnpm run typecheck:web",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
+    "dev:web": "vite --config vite.web.config.mts",
+    "build:web": "pnpm run typecheck:web && vite build --config vite.web.config.mts",
+    "test": "vitest run",
     "build": "pnpm run typecheck && electron-vite build",
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "pnpm run build && electron-builder --dir",
@@ -84,7 +88,8 @@
     "react-dom": "^19.1.0",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.8.3",
-    "vite": "^7.0.5"
+    "vite": "^7.0.5",
+    "vitest": "^3.2.7"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

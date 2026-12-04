@@ -33,7 +33,7 @@ export const Layout: React.FC<LayoutProps> = (props) => {
   const { selectedPort } = useConnectionStore()
 
   return (
-    <div className="bg-background relative h-screen overflow-hidden">
+    <div className="bg-background relative h-dvh overflow-hidden">
       {/* Main Content Area - Always Full Width */}
       <div className="relative h-full w-full overflow-auto">
         {children}
@@ -42,7 +42,7 @@ export const Layout: React.FC<LayoutProps> = (props) => {
         {isConnected && (
           <div
             className={cn(
-              'absolute top-4 right-4 left-4 z-[60] transition-all duration-700',
+              'absolute top-2 right-2 left-2 z-[60] transition-all duration-700 md:top-4 md:right-4 md:left-4',
               isConnected ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
             )}
             style={{ willChange: 'transform, opacity' }}
@@ -65,7 +65,12 @@ export const Layout: React.FC<LayoutProps> = (props) => {
             </div>
 
             {/* Center Controls - Mode Switcher and Camera Selector */}
-            <div className="absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-4">
+            <div
+              className={cn(
+                'absolute top-11 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 lg:top-0 lg:gap-4',
+                (showLeftSidebar || showRightSidebar) && 'max-lg:hidden'
+              )}
+            >
               <ModeSelector />
               <CameraSelector />
             </div>
@@ -86,7 +91,7 @@ export const Layout: React.FC<LayoutProps> = (props) => {
       {/* Left Sidebar Overlay */}
       <div
         className={cn(
-          'border-border bg-card/80 absolute top-0 left-0 z-50 h-full w-[480px] border-r shadow-2xl backdrop-blur-lg transition-transform duration-300',
+          'border-border bg-card/80 absolute top-0 left-0 z-50 h-full w-[480px] max-w-full border-r shadow-2xl backdrop-blur-lg transition-transform duration-300',
           showLeftSidebar ? 'translate-x-0' : '-translate-x-full'
         )}
       >
@@ -96,7 +101,7 @@ export const Layout: React.FC<LayoutProps> = (props) => {
       {/* Right Sidebar Overlay */}
       <div
         className={cn(
-          'border-border bg-card/80 absolute top-0 right-0 z-50 h-full w-[480px] border-l shadow-2xl backdrop-blur-lg transition-transform duration-300',
+          'border-border bg-card/80 absolute top-0 right-0 z-50 h-full w-[480px] max-w-full border-l shadow-2xl backdrop-blur-lg transition-transform duration-300',
           showRightSidebar ? 'translate-x-0' : 'translate-x-full'
         )}
       >
