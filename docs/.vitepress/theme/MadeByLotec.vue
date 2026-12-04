@@ -13,7 +13,11 @@ import { withBase } from 'vitepress'
           scale, the grinder, the elevator and the capper. They did it with great care and
           professionalism, and it was a joy to work on.
         </p>
-        <p>The app and this site are here to show what they made.</p>
+        <p>
+          The app and this site are here to show what they made. Please respect their intellectual
+          property: the machine design, the 3D model, the workflow diagram and the logo belong to
+          Lotec, so ask them before you copy, build or sell anything based on them.
+        </p>
         <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">
           See Lotec on Instagram, @lotec.t4
         </a>

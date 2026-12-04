@@ -1,6 +1,6 @@
 # Hardware and wiring
 
-The machine was designed and built by [Lotec](https://www.instagram.com/lotec.t4/).
+The machine was designed and built by [Lotec](https://www.instagram.com/lotec.t4/). The design is their intellectual property, so please ask them before you copy or build it.
 
 ::: danger
 The grinder uses mains voltage. Have that part wired or checked by someone qualified, and unplug the machine before opening it.
