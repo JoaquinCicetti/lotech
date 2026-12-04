@@ -1,3 +1,5 @@
+<img src="docs/public/logo.svg" alt="Logo de Lotec" width="260">
+
 # Lotech
 
 Una máquina que dosifica pastillas de a una, pesa cada una, muele el lote y tapa el frasco. Este repositorio incluye el firmware para Arduino, la aplicación de escritorio que la controla y un simulador que funciona en el navegador.

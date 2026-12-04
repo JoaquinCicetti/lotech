@@ -1,3 +1,5 @@
+<img src="docs/public/logo.svg" alt="Lotec logo" width="260">
+
 # Lotech
 
 A machine that doses pills one at a time, weighs each one, grinds the batch and caps the jar. This repository has the Arduino firmware, the desktop app that controls it, and a simulator that runs in your browser.

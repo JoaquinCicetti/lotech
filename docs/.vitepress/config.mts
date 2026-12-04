@@ -7,9 +7,9 @@ export default defineConfig({
   description: 'An open pill dosing, weighing and grinding machine, with an online simulator.',
   base: '/lotech/',
   lang: 'en',
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/lotech/logo.svg' }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/lotech/mark.svg' }]],
   themeConfig: {
-    logo: '/logo.svg',
+    logo: '/mark.svg',
     nav: [
       { text: 'Guide', link: '/guide/getting-started' },
       { text: 'Reference', link: '/reference/serial-protocol' },

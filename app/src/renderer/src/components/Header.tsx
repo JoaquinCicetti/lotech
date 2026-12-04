@@ -1,3 +1,4 @@
+import mark from '@renderer/assets/mark.svg'
 import { useMachine } from '@renderer/hooks/useMachine'
 import { cn } from '@renderer/lib/utils'
 import { useAlarmStore } from '@renderer/store/alarmStore'
@@ -15,6 +16,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="bg-card flex h-14 shrink-0 items-center gap-3 border-b px-3">
+      <img src={mark} alt="Lotech" className="size-8 max-md:hidden" />
       <ModeSelector />
       <p className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm max-md:hidden">
         <LinkIcon className="size-4 shrink-0" aria-hidden />
