@@ -32,6 +32,11 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: app/pnpm-lock.yaml
 
+      # node-gyp 9 needs distutils, which Python 3.12 removed
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: pnpm config (match lockfile)
         working-directory: app
         run: pnpm config set only-built-dependencies false
