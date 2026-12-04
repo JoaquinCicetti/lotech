@@ -42,7 +42,6 @@ export const Solenoids: React.FC<SolenoidsProps> = (props) => {
         reach={0.1}
         onMove={(distance) => {
           nodes['Body1050'].position.x = distance
-          nodes['Body1047'].position.y = -distance
         }}
       />
     </>
