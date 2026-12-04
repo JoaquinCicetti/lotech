@@ -116,6 +116,72 @@
   }
 }
 
+/* See components/Fold.tsx. The duration is repeated there. */
+.fold {
+  display: grid;
+  grid-template: 1fr / 1fr;
+  /* Solid, because nothing is drawn behind the panels. Only the content fades. */
+  background: hsl(var(--card));
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    grid-template-columns 300ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.fold > div {
+  transition: opacity 200ms;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.fold[data-open='false'] {
+  grid-template-rows: 0fr;
+}
+.fold[data-open='false'] > div {
+  opacity: 0;
+}
+@starting-style {
+  .fold {
+    grid-template-rows: 0fr;
+  }
+  .fold > div {
+    opacity: 0;
+  }
+}
+@media (width >= 48rem) {
+  .fold[data-sideways='md'] {
+    grid-template-rows: 1fr;
+  }
+  .fold[data-sideways='md'] > div {
+    display: flex;
+    justify-content: flex-end;
+    white-space: nowrap;
+  }
+  .fold[data-sideways='md'][data-open='false'] {
+    grid-template-columns: 0fr;
+  }
+  @starting-style {
+    .fold[data-sideways='md'] {
+      grid-template-columns: 0fr;
+    }
+  }
+}
+@media (width >= 64rem) {
+  .fold[data-sideways='lg'] {
+    grid-template-rows: 1fr;
+  }
+  .fold[data-sideways='lg'] > div {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .fold[data-sideways='lg'][data-open='false'] {
+    grid-template-columns: 0fr;
+  }
+  @starting-style {
+    .fold[data-sideways='lg'] {
+      grid-template-columns: 0fr;
+    }
+  }
+}
+
 /* Color scheme will be set dynamically */
 html {
   color-scheme: light dark;

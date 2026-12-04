@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import logoSvg from '../../../../app/src/renderer/src/assets/logo.svg?raw'
+import logoSvg from '../../assets/logo.svg?raw'
 
-// An outer cover for the machine, drawn for this page around the model's real size.
+// An outer cover for the machine, drawn around the model's real size. It is an illustration:
+// the real machine does not have one. The landing page in docs/ uses this file too.
 // Millimetres, Y up. The front faces +X, and +Z is on the left when seen from there.
 
 const BACK = -144
@@ -18,6 +19,9 @@ const STEP = 71
 const LEFT = 257
 const RIGHT = -82
 
+/** The middle of the dosing wheel, which stays outside under a clear lid */
+const WHEEL = { x: -46.5, z: 159 }
+
 type Corner = [z: number, y: number, radius: number]
 
 const outline = (inset: number): Corner[] => [
@@ -26,7 +30,7 @@ const outline = (inset: number): Corner[] => [
   [STEP - inset, DECK - inset, 12 + inset],
   [STEP - inset, TOP - inset, 26 - inset],
   [RIGHT + inset, TOP - inset, 26 - inset],
-  [RIGHT + inset, FLOOR + inset, 5]
+  [RIGHT + inset, FLOOR + inset, 5],
 ]
 
 /** The opening in front of the jar */
@@ -34,7 +38,7 @@ const BAY: Corner[] = [
   [53, 24, 14],
   [53, 164, 14],
   [-53, 164, 14],
-  [-53, 24, 14]
+  [-53, 24, 14],
 ]
 
 /** Draws a polygon with round corners. Extruding goes along X, which turns Z around. */
@@ -68,15 +72,16 @@ const PANEL: THREE.ExtrudeGeometryOptions = {
   bevelThickness: EDGE,
   bevelSize: EDGE,
   bevelOffset: -EDGE,
-  bevelSegments: 8
+  bevelSegments: 8,
 }
 
 export interface Shell {
   group: THREE.Group
   setOpacity: (opacity: number) => void
+  dispose: () => void
 }
 
-export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
+export async function createShell(): Promise<Shell> {
   const group = new THREE.Group()
 
   const walls = trace(new THREE.Shape(), outline(0))
@@ -90,7 +95,7 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
     roughness: 0.38,
     clearcoat: 0.35,
     clearcoatRoughness: 0.3,
-    transparent: true
+    transparent: true,
   })
   // Drawn first and only into the depth buffer, so that the cover fades as one surface
   // and its inner walls never show through it
@@ -100,7 +105,7 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
   for (const geometry of [
     extrude(walls, BACK, { depth: FRONT - BACK, bevelEnabled: false }),
     extrude(front, FRONT, PANEL),
-    extrude(trace(new THREE.Shape(), outline(0)), BACK, PANEL)
+    extrude(trace(new THREE.Shape(), outline(0)), BACK, PANEL),
   ]) {
     const depth = new THREE.Mesh(geometry, depthOnly)
     depth.renderOrder = 10
@@ -114,7 +119,7 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
     map: await drawLogo(),
     transparent: true,
     depthWrite: false,
-    toneMapped: false
+    toneMapped: false,
   })
   const logo = new THREE.Mesh(new THREE.PlaneGeometry(134, 134 * (209.96 / 344.01)), badge)
   logo.rotation.y = Math.PI / 2
@@ -126,14 +131,14 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
   const inner: Corner[] = BAY.map(([z, y, r]) => [
     z - Math.sign(z) * 4,
     y + (y < 90 ? 4 : -4),
-    r - 4
+    r - 4,
   ])
   frameShape.holes.push(trace(new THREE.Path(), inner.reverse()))
   const graphite = new THREE.MeshStandardMaterial({
     color: '#26313a',
     roughness: 0.45,
     metalness: 0.3,
-    transparent: true
+    transparent: true,
   })
   const frame = new THREE.Mesh(
     extrude(frameShape, FRONT - EDGE, { depth: EDGE * 2 + 1, bevelEnabled: false }),
@@ -145,7 +150,7 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
     color: '#081520',
     roughness: 0.08,
     transparent: true,
-    depthWrite: false
+    depthWrite: false,
   })
   const door = new THREE.Mesh(
     extrude(trace(new THREE.Shape(), BAY), FRONT, { depth: 2, bevelEnabled: false }),
@@ -157,7 +162,7 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
     color: '#d8eefa',
     roughness: 0.06,
     transparent: true,
-    depthWrite: false
+    depthWrite: false,
   })
   const radius = 86
   const height = 26
@@ -166,10 +171,10 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
     [radius, height - 6],
     [radius - 1.8, height - 1.8],
     [radius - 6, height],
-    [0, height]
+    [0, height],
   ].map(([x, y]) => new THREE.Vector2(x, y))
   const lid = new THREE.Mesh(new THREE.LatheGeometry(profile, 96), glass)
-  lid.position.set(wheel.x, DECK, wheel.z)
+  lid.position.set(WHEEL.x, DECK, WHEEL.z)
   lid.renderOrder = 13
   group.add(logo, door, frame, lid)
 
@@ -182,7 +187,14 @@ export async function createShell(wheel: THREE.Vector3): Promise<Shell> {
       graphite.opacity = opacity
       smoked.opacity = 0.5 * opacity
       glass.opacity = 0.2 * opacity
-    }
+    },
+    dispose() {
+      group.traverse((object) => {
+        if (object instanceof THREE.Mesh) object.geometry.dispose()
+      })
+      badge.map?.dispose()
+      for (const material of [paint, depthOnly, badge, graphite, smoked, glass]) material.dispose()
+    },
   }
 }
 

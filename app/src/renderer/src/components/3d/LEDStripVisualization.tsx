@@ -1,8 +1,16 @@
+import { LED_COUNT } from '@renderer/constants/settings'
 import { useSettingsStore } from '@renderer/store/settingsStore'
 import React, { useMemo } from 'react'
 import * as THREE from 'three'
 
-const LIGHT_LIFT = 0.15
+/** The lights float a little up and away from the strip, so they do not burn the cover */
+const LIGHT_LIFT = 0.2
+const LIGHT_OUT = 0.45
+/** The loop runs along the top of the tray's rim, just outside the cover. In metres, like the model. */
+const WIDTH = 0.227
+const DEPTH = 0.347
+/** One real light for this many LEDs is enough, and much cheaper to draw */
+const LEDS_PER_LIGHT = 5
 
 interface LEDStripVisualizationProps {
   /** Position offset to match the machine model */
@@ -15,55 +23,34 @@ export const LEDStripVisualization: React.FC<LEDStripVisualizationProps> = (prop
   const { modelPosition, modelScale } = props
   const { led } = useSettingsStore()
 
-  // Create a path around the machine perimeter (rectangular loop)
-  const stripPath = useMemo(() => {
-    const baseX = modelPosition[0] + 0.16 * modelScale
-    const baseY = modelPosition[1] + 0.02 * modelScale
-    const baseZ = modelPosition[2] + 0.02 * modelScale
+  const { ledPositions, lightOffsets, wireGeometry } = useMemo(() => {
+    const x = modelPosition[0] + 0.16 * modelScale
+    const y = modelPosition[1] + 0.0312 * modelScale
+    const z = modelPosition[2] + 0.02 * modelScale
+    const halfWidth = (WIDTH * modelScale) / 2
+    const halfDepth = (DEPTH * modelScale) / 2
 
-    // Machine dimensions (approximate)
-    const width = 0.22 * modelScale
-    const depth = 0.34 * modelScale
+    const loop = new THREE.CurvePath<THREE.Vector3>()
+    const corners = [
+      [-halfWidth, halfDepth],
+      [halfWidth, halfDepth],
+      [halfWidth, -halfDepth],
+      [-halfWidth, -halfDepth],
+    ].map(([dx, dz]) => new THREE.Vector3(x + dx, y, z + dz))
+    corners.forEach((corner, i) => loop.add(new THREE.LineCurve3(corner, corners[(i + 1) % 4])))
 
-    // Create points for a rectangular path around the machine
-    const points: THREE.Vector3[] = []
-    const segmentsPerSide = 7 // 7 LEDs per side * 4 sides = 28, plus 2 for corners = 30
+    // Evenly spaced, like on a real strip
+    const ledPositions = Array.from({ length: LED_COUNT }, (_, i) => loop.getPointAt(i / LED_COUNT))
+    const centre = new THREE.Vector3(x, y, z)
 
-    // Front side (left to right)
-    for (let i = 0; i <= segmentsPerSide; i++) {
-      const t = i / segmentsPerSide
-      points.push(new THREE.Vector3(baseX - width / 2 + t * width, baseY, baseZ + depth / 2))
+    return {
+      ledPositions,
+      lightOffsets: ledPositions.map((position) =>
+        position.clone().sub(centre).setLength(LIGHT_OUT).setY(LIGHT_LIFT)
+      ),
+      wireGeometry: new THREE.TubeGeometry(loop, 200, 0.01, 8, true),
     }
-
-    // Right side (front to back)
-    for (let i = 1; i <= segmentsPerSide; i++) {
-      const t = i / segmentsPerSide
-      points.push(new THREE.Vector3(baseX + width / 2, baseY, baseZ + depth / 2 - t * depth))
-    }
-
-    // Back side (right to left)
-    for (let i = 1; i <= segmentsPerSide; i++) {
-      const t = i / segmentsPerSide
-      points.push(new THREE.Vector3(baseX + width / 2 - t * width, baseY, baseZ - depth / 2))
-    }
-
-    // Left side (back to front)
-    for (let i = 1; i < segmentsPerSide; i++) {
-      const t = i / segmentsPerSide
-      points.push(new THREE.Vector3(baseX - width / 2, baseY, baseZ - depth / 2 + t * depth))
-    }
-
-    return points
   }, [modelPosition, modelScale])
-
-  // Take first 30 points for the 30 LEDs
-  const ledPositions = stripPath.slice(0, 30)
-
-  // Create the wire path geometry
-  const wireGeometry = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3(stripPath, true)
-    return new THREE.TubeGeometry(curve, 128, 0.01, 8, true)
-  }, [stripPath])
 
   // Calculate brightness multiplier (0-1 range from 0-255)
   const brightnessFactor = led.brightness / 255
@@ -103,11 +90,10 @@ export const LEDStripVisualization: React.FC<LEDStripVisualizationProps> = (prop
               )}
             </mesh>
 
-            {/* One light for every three LEDs is enough, and much cheaper to draw */}
-            {isOn && index % 3 === 0 && (
+            {isOn && index % LEDS_PER_LIGHT === 2 && (
               <pointLight
                 args={[ledColor, brightnessFactor * 1.5, 4]}
-                position={[0, LIGHT_LIFT, 0]}
+                position={lightOffsets[index]}
               />
             )}
           </group>

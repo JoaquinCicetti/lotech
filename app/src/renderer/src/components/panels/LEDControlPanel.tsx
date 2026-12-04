@@ -1,5 +1,6 @@
 import { Label } from '@renderer/components/ui/label'
 import { Slider } from '@renderer/components/ui/slider'
+import { LED_COUNT } from '@renderer/constants/settings'
 import {
   clearLEDs,
   saveLEDs,
@@ -14,16 +15,17 @@ import { Check } from 'lucide-react'
 import React, { useState } from 'react'
 import { Button } from '../ui/button'
 
+// Not red, amber or green: on this machine those mean stop, warning and running
 const QUICK_COLORS = [
-  { name: 'Rojo', color: { r: 255, g: 0, b: 0 } },
-  { name: 'Verde', color: { r: 0, g: 255, b: 0 } },
-  { name: 'Azul', color: { r: 0, g: 0, b: 255 } },
-  { name: 'Amarillo', color: { r: 255, g: 255, b: 0 } },
-  { name: 'Cyan', color: { r: 0, g: 255, b: 255 } },
-  { name: 'Magenta', color: { r: 255, g: 0, b: 255 } },
-  { name: 'Blanco', color: { r: 255, g: 255, b: 255 } },
-  { name: 'Apagar', color: { r: 0, g: 0, b: 0 } },
+  { name: 'Cálido', color: { r: 255, g: 196, b: 137 } },
+  { name: 'Lotec', color: { r: 47, g: 164, b: 221 } },
+  { name: 'Menta', color: { r: 45, g: 212, b: 191 } },
+  { name: 'Violeta', color: { r: 139, g: 92, b: 246 } },
+  { name: 'Coral', color: { r: 251, g: 113, b: 133 } },
 ]
+
+const GROUP_SIZE = 10
+const GROUPS = Array.from({ length: LED_COUNT / GROUP_SIZE }, (_, i) => i * GROUP_SIZE)
 
 export const LEDControlPanel: React.FC = () => {
   const { led, updateLEDBrightness, updateLEDColor, setAllLEDColors } = useSettingsStore()
@@ -41,7 +43,7 @@ export const LEDControlPanel: React.FC = () => {
   }
 
   const selectAll = () => {
-    setSelectedLEDs(new Set(Array.from({ length: 10 }, (_, i) => i)))
+    setSelectedLEDs(new Set(Array.from({ length: LED_COUNT }, (_, i) => i)))
   }
 
   const clearSelection = () => {
@@ -149,7 +151,6 @@ export const LEDControlPanel: React.FC = () => {
             variant="default"
             onClick={applyCurrentColor}
             className="flex-1 text-xs"
-            disabled={selectedLEDs.size === 0}
           >
             {selectedLEDs.size === 0
               ? 'Aplicar a todos'
@@ -159,37 +160,27 @@ export const LEDControlPanel: React.FC = () => {
       </div>
 
       {/* Quick Color Palette */}
-      <div className="space-y-2">
-        <Label className="text-xs">Paleta Rápida</Label>
-        <div className="grid grid-cols-4 gap-1">
-          {QUICK_COLORS.map((preset) => (
-            <Button
-              key={preset.name}
-              size="sm"
-              variant="outline"
-              onClick={() => applyColorToSelection(preset.color)}
-              className="h-8 text-xs"
-              style={{
-                backgroundColor: `rgb(${preset.color.r}, ${preset.color.g}, ${preset.color.b})`,
-                color:
-                  preset.color.r + preset.color.g + preset.color.b > 384 ? '#000000' : '#ffffff',
-                borderColor:
-                  preset.color.r + preset.color.g + preset.color.b === 0
-                    ? '#666666'
-                    : 'transparent',
-              }}
-            >
-              {preset.name}
-            </Button>
-          ))}
-        </div>
+      <div role="group" aria-label="Colores rápidos" className="grid grid-cols-5 gap-1">
+        {QUICK_COLORS.map(({ name, color }) => (
+          <button
+            key={name}
+            onClick={() => applyColorToSelection(color)}
+            className="hover:bg-muted focus-visible:ring-foreground flex cursor-pointer flex-col items-center gap-1.5 rounded-md py-2 text-xs focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span
+              className="size-8 rounded-full border border-white/20"
+              style={{ backgroundColor: colorToHex(color) }}
+            />
+            {name}
+          </button>
+        ))}
       </div>
 
       {/* LED Grid with Selection */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label className="text-xs">
-            LEDs ({selectedLEDs.size > 0 ? `${selectedLEDs.size} seleccionados` : '10'})
+            LEDs ({selectedLEDs.size > 0 ? `${selectedLEDs.size} seleccionados` : LED_COUNT})
           </Label>
           <div className="flex gap-1">
             <Button size="sm" variant="ghost" onClick={selectAll} className="h-6 px-2 text-xs">
@@ -207,7 +198,7 @@ export const LEDControlPanel: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-6 gap-1">
           {led.colors.map((color, index) => {
             const isSelected = selectedLEDs.has(index)
             return (
@@ -252,58 +243,35 @@ export const LEDControlPanel: React.FC = () => {
       {/* Group Selection Shortcuts */}
       <div className="space-y-2">
         <Label className="text-xs">Selección Rápida</Label>
-        <div className="grid grid-cols-2 gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setSelectedLEDs(new Set(Array.from({ length: 5 }, (_, i) => i)))
-            }}
-            className="h-7 text-xs"
-          >
-            1-5
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setSelectedLEDs(new Set(Array.from({ length: 5 }, (_, i) => i + 5)))
-            }}
-            className="h-7 text-xs"
-          >
-            6-10
-          </Button>
+        <div className="grid grid-cols-3 gap-1">
+          {GROUPS.map((first) => (
+            <Button
+              key={first}
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setSelectedLEDs(new Set(Array.from({ length: GROUP_SIZE }, (_, i) => first + i)))
+              }
+              className="h-7 text-xs"
+            >
+              {first + 1}-{first + GROUP_SIZE}
+            </Button>
+          ))}
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            const color = { r: 255, g: 255, b: 255 }
-            setAllLEDColors(color)
-            setAllLEDs(255, 255, 255)
-            clearSelection()
-          }}
-          className="h-7 flex-1 text-xs"
-        >
-          Todo blanco
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setAllLEDColors({ r: 0, g: 0, b: 0 })
-            clearLEDs()
-            clearSelection()
-          }}
-          className="h-7 flex-1 text-xs"
-        >
-          Apagar todo
-        </Button>
-      </div>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setAllLEDColors({ r: 0, g: 0, b: 0 })
+          clearLEDs()
+          clearSelection()
+        }}
+        className="w-full text-xs"
+      >
+        Apagar todo
+      </Button>
     </div>
   )
 }

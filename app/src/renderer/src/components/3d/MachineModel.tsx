@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { Group } from 'three'
 import { MODEL_SCALE } from './animation/constants'
 import { AnimationController } from './AnimationController'
+import { Cover } from './Cover'
 import { JarLids } from './JarLids'
 import { Solenoids } from './Solenoids'
 
@@ -54,6 +55,7 @@ export const MachineModel: React.FC<MachineModelProps> = (props) => {
   return (
     <group ref={groupRef} position={position}>
       <primitive object={scene} scale={MODEL_SCALE} />
+      <Cover />
       <Solenoids nodes={nodes} hardware={systemStatus.hardware} />
       <JarLids nodes={nodes} systemStatus={systemStatus} />
       <AnimationController

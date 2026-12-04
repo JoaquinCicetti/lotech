@@ -27,7 +27,18 @@ export const ModeSelector: React.FC = () => {
   }
 
   return (
-    <div role="group" aria-label="Modo" className="bg-muted flex gap-1 rounded-lg p-1">
+    <div
+      role="group"
+      aria-label="Modo"
+      className="bg-muted relative grid grid-cols-2 rounded-lg p-1"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'bg-foreground absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-md transition-transform duration-300 ease-out',
+          mode === AppMode.AUTO && 'translate-x-full'
+        )}
+      />
       {MODES.map(({ id, label, Icon }) => (
         <button
           key={id}
@@ -36,8 +47,8 @@ export const ModeSelector: React.FC = () => {
           disabled={!can.changeMode || (hasFault && id === AppMode.AUTO)}
           onClick={() => requestMode(id)}
           className={cn(
-            'focus-visible:ring-foreground flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed',
-            mode === id ? 'bg-foreground text-background' : 'disabled:opacity-50'
+            'focus-visible:ring-foreground relative flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-300 focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed',
+            mode === id ? 'text-background' : 'disabled:opacity-50'
           )}
         >
           <Icon className="size-4" aria-hidden />

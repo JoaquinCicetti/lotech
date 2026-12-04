@@ -57,11 +57,14 @@ export const StatusBanner: React.FC<StatusBannerProps> = (props) => {
   const isCritical = status.tone === 'critical'
 
   return (
-    <div>
+    <div className="bg-card">
       <div
         role={isCritical ? 'alert' : 'status'}
         data-status={status.kind}
-        className={cn('flex min-h-16 items-center gap-3 border-b px-4 py-2', TONES[status.tone])}
+        className={cn(
+          'flex min-h-16 items-center gap-3 border-b px-4 py-2 transition-colors duration-300',
+          TONES[status.tone]
+        )}
       >
         <Icon className="size-7 shrink-0" aria-hidden />
         <div className="min-w-0 flex-1">

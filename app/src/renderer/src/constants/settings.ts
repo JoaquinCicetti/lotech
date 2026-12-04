@@ -49,9 +49,12 @@ export const DEFAULT_LOADCELL: LoadCellSettings = {
   deadband: 0.05, // Ignore weight changes smaller than 0.05g (50mg)
 }
 
+/** The same as LED_STRIP_COUNT in the firmware */
+export const LED_COUNT = 30
+
 export const DEFAULT_LED: LEDSettings = {
   brightness: 128, // Half brightness by default
-  colors: Array.from({ length: 10 }, () => ({ r: 0, g: 0, b: 0 })), // All LEDs off by default
+  colors: Array.from({ length: LED_COUNT }, () => ({ r: 0, g: 0, b: 0 })), // All LEDs off by default
 }
 
 export const DEFAULT_WEIGHT_FILTER: WeightFilterSettings = {

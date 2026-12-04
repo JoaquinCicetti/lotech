@@ -7,6 +7,7 @@ import {
   DEFAULT_PROXIMITY,
   DEFAULT_TIMEOUTS,
   DEFAULT_WEIGHT_FILTER,
+  LED_COUNT,
 } from '@renderer/constants/settings'
 import {
   DelaySettings,
@@ -127,7 +128,7 @@ export const useSettingsStore = create<SettingsStore>()(
         set((state) => ({
           led: {
             ...state.led,
-            colors: Array.from({ length: 10 }, () => ({ ...color })),
+            colors: Array.from({ length: LED_COUNT }, () => ({ ...color })),
           },
         })),
 
@@ -135,13 +136,13 @@ export const useSettingsStore = create<SettingsStore>()(
         set((state) => ({
           led: {
             ...state.led,
-            colors: Array.from({ length: 10 }, () => ({ r: 0, g: 0, b: 0 })),
+            colors: Array.from({ length: LED_COUNT }, () => ({ r: 0, g: 0, b: 0 })),
           },
         })),
     }),
     {
       name: 'lotech-settings',
-      version: 1,
+      version: 2,
       migrate: (persistedState: unknown) => {
         const state = persistedState as Partial<SettingsStore>
         // Ensure compressionFactor exists in weightFilter
@@ -150,6 +151,11 @@ export const useSettingsStore = create<SettingsStore>()(
             ...DEFAULT_WEIGHT_FILTER,
             ...state.weightFilter,
           }
+        }
+        // Version 1 only knew the first 10 LEDs of the strip
+        if (state?.led) {
+          const { colors } = state.led
+          state.led = { ...state.led, colors: DEFAULT_LED.colors.map((off, i) => colors[i] ?? off) }
         }
         return state as SettingsStore
       },

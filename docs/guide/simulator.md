@@ -8,6 +8,8 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Go faster.** Use **2x** or **4x** in the **Simulador** panel.
 
+**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
+
 **Break something.** Under **Provocar un problema**:
 
 | Button | What happens |
@@ -16,7 +18,9 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 | **Trabar el elevador** (jam the elevator) | If the elevator cannot reach its end position in time, the batch stops with an alarm. |
 | **Desconectar la balanza** (unplug the scale) | Weighing times out, and the batch continues without reliable weights and raises an alarm. |
 
-**Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top.
+**Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top. With the elevator at the bottom, hold **Tapa** to push a cap onto the jar.
+
+**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs around the base.
 
 **Type commands.** Open **Registro** at the top right and send `STATUS` or `GET:DELAYS`.
 
