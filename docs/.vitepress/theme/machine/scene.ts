@@ -6,7 +6,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import modelUrl from '../../../../app/src/renderer/src/assets/model.glb?url'
 
 import { createShell } from '../../../../app/src/renderer/src/components/3d/coverShell'
-import { createStars } from './stars'
+import { createBackdrop } from './backdrop'
 
 // Everything here is in millimetres, with Y up, like the machine's own drawings.
 
@@ -159,7 +159,8 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   const rim = new THREE.DirectionalLight('#7fcbf3', 2.2)
   rim.position.set(-420, 260, -380)
   const shell = await createShell()
-  const stars = createStars()
+  const pageColor = getComputedStyle(renderer.domElement).getPropertyValue('--lotec-space').trim()
+  const backdrop = createBackdrop(pageColor)
   scene.add(rim, model, shell.group)
 
   const part = (name: string): THREE.Mesh => {
@@ -387,18 +388,14 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       .add(target)
     camera.lookAt(target)
 
-    stars.move((SHOTS[0].azimuth - THREE.MathUtils.radToDeg(azimuth)) / 60, time / SHOTS.length)
+    backdrop.move((SHOTS[0].azimuth - THREE.MathUtils.radToDeg(azimuth)) / 60, time / SHOTS.length)
 
     const toSteps = from === Beat.Intro ? blend : 1
     const { width, height } = size
-    camera.setViewOffset(
-      width,
-      height,
-      -lerp(framing.intro[0], framing.steps[0], toSteps) * width,
-      -lerp(framing.intro[1], framing.steps[1], toSteps) * height,
-      width,
-      height
-    )
+    const right = lerp(framing.intro[0], framing.steps[0], toSteps)
+    const down = lerp(framing.intro[1], framing.steps[1], toSteps)
+    camera.setViewOffset(width, height, -right * width, -down * height, width, height)
+    backdrop.focus(right, down)
   }
 
   return {
@@ -408,7 +405,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       framing = newFraming
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, width < 768 ? 1.75 : 2))
       renderer.setSize(width, height, false)
-      stars.resize(width / height, renderer.getPixelRatio())
+      backdrop.resize(width / height)
       camera.aspect = width / height
       // The shots are framed for a wide screen. A narrow one has to stand further back.
       fit = Math.max(1, 1.15 / camera.aspect)
@@ -419,12 +416,12 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       light(time)
       film(time, sway)
       renderer.clear()
-      renderer.render(stars.scene, stars.camera)
+      renderer.render(backdrop.scene, backdrop.camera)
       renderer.clearDepth()
       renderer.render(scene, camera)
     },
     dispose() {
-      for (const root of [scene, stars.scene]) {
+      for (const root of [scene, backdrop.scene]) {
         root.traverse((object) => {
           if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return
           object.geometry.dispose()
