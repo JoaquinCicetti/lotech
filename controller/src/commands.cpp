@@ -396,8 +396,7 @@ void CommandProcessor::processCommand(const char* command) {
     return;
   }
   else if (strcmp(command, "LOADCELL_TARE") == 0) {
-    loadCell.tare();
-    Serial.println(F("LOADCELL:TARED"));
+    loadCell.tare();  // Reports LOADCELL:TARED when it finishes
     return;
   }
 

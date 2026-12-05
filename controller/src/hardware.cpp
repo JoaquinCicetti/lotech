@@ -525,8 +525,8 @@ void LoadCell::run() {
 
       Serial.println(F("LOADCELL:TARED"));
       tareInProgress = false;
-    } else if (elapsed > 100) {
-      // If scale not ready after 100ms, timeout the tare
+    } else if (elapsed > 500) {
+      // The HX711 gives 10 samples per second, so this is several missed in a row
       Serial.println(F("LOADCELL:TARE_NOT_READY"));
       tareInProgress = false;
     }
