@@ -14,7 +14,7 @@ Use one small [Zustand](https://zustand.docs.pmnd.rs/) store per subject, and ke
 | --- | --- | --- |
 | `connectionStore` | Port, connection health, recent lines | No |
 | `controllerStateStore` | What the controller reported: stage, pause, faults, sensors, parts | No |
-| `settingsStore` | Machine settings, lights, weight adjustment | Yes |
+| `settingsStore` | Machine settings and lights | Yes |
 | `pillTrackingStore` | The current batch and the last 10 | Yes |
 | `alarmStore` | The last 100 alarms | Yes |
 | `uiStore` | Mode and open panel | No |

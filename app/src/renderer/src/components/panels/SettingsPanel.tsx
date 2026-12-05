@@ -10,7 +10,7 @@ import {
   updateTimeouts,
 } from '@renderer/serial/serialCommands'
 import { useSettingsStore } from '@renderer/store/settingsStore'
-import { DelaySettings, HardwareTimeouts, WeightFilterSettings } from '@renderer/types'
+import { DelaySettings, HardwareTimeouts } from '@renderer/types'
 import {
   ArrowRightFromLine,
   ArrowsUpFromLine,
@@ -76,20 +76,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = (props) => {
         s.updateTimeout(key, value)
         void updateTimeouts({ ...s.timeouts, [key]: value })
       }}
-    />
-  )
-
-  const filter = (
-    key: keyof WeightFilterSettings,
-    text: FieldText & Pick<SettingFieldProps, 'min' | 'max' | 'step'>,
-    unit = 'g'
-  ): React.ReactNode => (
-    <SettingField
-      {...text}
-      unit={unit}
-      disabled={disabled}
-      value={s.weightFilter[key]}
-      onCommit={(value) => s.updateWeightFilter(key, value)}
     />
   )
 
@@ -235,48 +221,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = (props) => {
           value={s.loadCell.deadband}
           onCommit={(deadband) => commitLoadCell({ deadband })}
         />
-
-        <div className="space-y-4 border-t pt-4">
-          <div>
-            <h3 className="text-sm font-semibold">Ajuste del peso mostrado</h3>
-            <p className="text-muted-foreground text-xs">
-              Cambia lo que se ve y lo que se guarda en el reporte. Un peso fuera de la tolerancia
-              se guarda como 0 o como el objetivo, según cuál esté más cerca.
-            </p>
-          </div>
-          {filter('targetWeight', {
-            label: 'Peso objetivo',
-            help: 'De cada pastilla.',
-            min: 0.1,
-            max: 5,
-            step: 0.001,
-          })}
-          {filter('tolerance', {
-            label: 'Tolerancia (±)',
-            help: 'Alrededor del objetivo.',
-            min: 0.01,
-            max: 0.5,
-            step: 0.001,
-          })}
-          {filter('zeroThreshold', {
-            label: 'Umbral de cero',
-            help: 'Los pesos menores se muestran como 0.',
-            min: 0.001,
-            max: 0.2,
-            step: 0.001,
-          })}
-          {filter(
-            'compressionFactor',
-            {
-              label: 'Acercar al objetivo',
-              help: '1 muestra la medición sin acercarla.',
-              min: 1,
-              max: 10,
-              step: 0.1,
-            },
-            'veces'
-          )}
-        </div>
       </Collapsible>
 
       <Collapsible title="Empuja pastilla" icon={<ArrowRightFromLine className="size-4" />}>

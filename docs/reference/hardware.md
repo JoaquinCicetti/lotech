@@ -81,6 +81,23 @@ This diagram comes from the firmware's pin definitions. Check it against the mac
 Some relay modules turn on when their input is `LOW`. With one of those, the grinder would start a few seconds after power-up, and every stop would turn it on instead of off. Test it with the grinder unplugged.
 :::
 
+## Emergency stop
+
+::: danger Required
+The emergency button must cut the power to everything that moves. Today the firmware only reads it as an input, so a broken wire, a loose connector or a hung program would make it do nothing, while the grinder keeps running.
+:::
+
+Wire it like this. It is a recommendation from reading the code, not a description of the machine as built. Have it checked by someone qualified.
+
+- Use a latching mushroom button with **two normally closed contacts**, so that a broken wire has the same effect as pressing it.
+- **First contact:** in series with the coil of a contactor or safety relay. That relay switches the grinder's mains and the 12 V to the motor drivers and solenoids. Pressing the button drops it, and it should only close again when someone presses a separate start button.
+- **Second contact:** to pin 23, so that the firmware knows and the app shows it. Leave the Arduino powered, so that the app can still say what happened.
+- After releasing the button, the machine must not move by itself. The firmware already waits for **Restablecer**.
+
+::: warning Firmware change needed
+The firmware takes pin 23 as pressed when it is connected to ground, which suits a normally open contact. A normally closed contact needs that reading inverted in `main.cpp`, `hardware.cpp` and `commands.cpp`.
+:::
+
 ## Power
 
 ```mermaid
@@ -127,4 +144,5 @@ The controller sets the scale to zero when it starts, so **switch the machine on
 - [ ] The solenoids have diodes
 - [ ] With the grinder unplugged, the relay is still off 10 seconds after the Arduino starts, and only turns on with **Encender**
 - [ ] The scale is empty
-- [ ] The emergency button works in manual mode with the grinder unplugged
+- [ ] The emergency button cuts the grinder's mains and the 12 V to the drivers and solenoids, checked with the grinder unplugged
+- [ ] Disconnecting the button's wires has the same effect as pressing it

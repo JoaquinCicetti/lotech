@@ -51,7 +51,7 @@ Also found by reading the code, and not fixed. Most need the machine to choose t
 
 | Issue | Effect | Possible fix |
 | --- | --- | --- |
-| The emergency button is only an input | A broken wire or a firmware hang disables it | Make it cut the grinder and solenoid power, with a normally closed contact |
+| The emergency button is only an input | A broken wire or a firmware hang disables it | Make it cut the power, as [Hardware](./hardware#emergency-stop) describes. That needs a firmware change for the normally closed contact. |
 | No watchdog, and the I²C and HX711 libraries can wait forever | If one hangs, outputs stay as they were and no stop works | Set an I²C timeout, limit the tare, then enable the watchdog |
 | In `ERROR` and `RETIRO`, the emergency button also works as a reset | The error is cleared before anyone presses **Restablecer**. Nothing moves. | Read only the command there, not the pin |
 | `RECOVER_STATE` changes the stage without stopping anything | The grinder can stay on until its time limit | Remove the command |

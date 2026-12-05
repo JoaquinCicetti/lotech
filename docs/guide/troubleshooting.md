@@ -31,7 +31,7 @@ flowchart LR
 | The grinder will not start, or turns itself off | The elevator must be at the top, and stay there. The grinder also turns off at its maximum running time, 30 s by default. |
 | *No se pudo pesar una pastilla* | The weight did not settle in time. The batch goes on. With the current firmware this [probably appears for every pill](../reference/firmware#known-issues). |
 | *El controlador se reinició durante un lote* | The Arduino lost power or was reset, and the batch is lost. Check its power supply and the USB cable. |
-| Weights are wrong, or all close to the target | See [Weights](#weights). |
+| Weights are wrong | Calibrate the scale, see [Weights](#weights). |
 | A motor does not turn | Check the 12 V supply, the driver wiring and the driver's current limit. |
 | *La máquina no arrancó* after a pause or an emergency | Older firmware did not clear a pause on reset. Restart the Arduino, and [load the current firmware](../reference/firmware). |
 | The wheel turns too far or too little | In **Configuración**, under **Rueda dosificadora**, set **Compartimentos de la rueda**. A board set up by older firmware may have lost it. |
@@ -39,28 +39,23 @@ flowchart LR
 
 ## Weights
 
-The weight on the screen and in the CSV report is **not the raw measurement**. The app adjusts every reading:
+The weight on the screen and in the CSV report is the scale's reading, in grams, as the controller sends it. The app does not change it. For each pill, the report keeps the average of the readings taken while it was weighed, without the highest and lowest tenth when there are more than 10.
 
-```mermaid
-flowchart TD
-  cell["Load cell"] -->|"calibration factor,<br/>minimum change"| raw["Raw weight<br/>(in Registro)"]
-  raw --> near{"Within tolerance<br/>of the target?"}
-  near -->|yes| pull["Pulled towards<br/>the target"]
-  near -->|no| snap["Replaced by 0<br/>or the target,<br/>whichever is closer"]
-  pull --> out["Screen and CSV"]
-  snap --> out
-```
+Two settings in **Configuración**, under **Balanza**, act on the reading inside the controller:
 
-With the defaults, a target of 1 g ± 0.2 g, a broken pill of 0.6 g and a double of 2 g are both recorded as exactly 1 g. Do not use the report to find defective pills. Setting **Acercar al objetivo** to 1 stops the pull towards the target, but readings outside **Tolerancia** are still replaced.
+- **Calibration factor** turns the load cell's signal into grams.
+- **Cambio mínimo** ignores changes smaller than this, 0.05 g by default. Lower it for light pills.
 
-To calibrate the scale, use the raw weight:
+An empty slot shows as about 0 g, and two pills at once as about twice the weight, so the report shows both.
+
+To calibrate the scale:
 
 1. Make sure the controller uses the factor on the screen. In **Configuración**, under **Balanza**, change it to another value and back, which sends it.
 2. With the scale empty, switch to **Manual** and press **Poner en cero**.
 3. Put on something whose weight you know.
-4. Open **Registro** and read the latest `WEIGHT:` line. Ignore the large number on the main screen.
-5. Set the calibration factor to *current factor × raw weight ÷ real weight*.
-6. Check that the raw `WEIGHT:` is now right.
+4. Read the weight on the screen, or the latest `WEIGHT:` line in **Registro**.
+5. Set the calibration factor to *current factor × weight read ÷ real weight*.
+6. Check that the weight is now right.
 
 For example, if the factor is 2280 and 20 g reads as 19 g, the new factor is 2280 × 19 ÷ 20 = 2166.
 

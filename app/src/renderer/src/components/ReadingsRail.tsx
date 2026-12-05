@@ -10,7 +10,6 @@ import {
 } from '@renderer/serial/commands'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
 import { usePillTrackingStore } from '@renderer/store/pillTrackingStore'
-import { useSettingsStore } from '@renderer/store/settingsStore'
 import { AppMode, MachineState } from '@renderer/types'
 import { Download } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
@@ -97,7 +96,6 @@ const ExportButton: React.FC = () => {
 const WeightReading: React.FC<{ isStale: boolean }> = ({ isStale }) => {
   const { snapshot } = useMachine()
   const weight = useControllerStateStore((s) => s.currentWeight)
-  const filter = useSettingsStore((s) => s.weightFilter)
   // The controller only weighs at these moments. The rest of the time this is the past.
   const isLive = snapshot.mode === AppMode.MANUAL || snapshot.machineState === MachineState.PESAJE
 
@@ -111,10 +109,6 @@ const WeightReading: React.FC<{ isStale: boolean }> = ({ isStale }) => {
           {isStale ? NO_DATA : weight.toFixed(3)}
         </span>
         <span className="text-muted-foreground"> g</span>
-      </p>
-      <p className="text-muted-foreground text-xs">
-        Objetivo {filter.targetWeight.toFixed(2)} g.
-        {filter.compressionFactor > 1 && ' Valor ajustado, no es la medición directa.'}
       </p>
     </section>
   )

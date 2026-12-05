@@ -20,41 +20,6 @@ interface UseSerialConnectionReturn {
   connectionError: string | null
 }
 
-// Helper function to filter weight readings with compression
-function filterWeight(
-  rawWeight: number,
-  filterSettings: {
-    targetWeight: number
-    tolerance: number
-    zeroThreshold: number
-    compressionFactor: number
-  }
-): number {
-  const { targetWeight, tolerance, zeroThreshold, compressionFactor } = filterSettings
-
-  // If close to zero, return exactly zero
-  if (Math.abs(rawWeight) < zeroThreshold) {
-    return 0
-  }
-
-  // If close to target weight (within tolerance), apply compression towards target
-  if (Math.abs(rawWeight - targetWeight) <= tolerance) {
-    // Compress the difference towards target
-    // Formula: compressed = target - (target - rawWeight) / compressionFactor
-    // Example: target=1.0, raw=0.8, factor=5 → 1.0 - (1.0-0.8)/5 = 1.0 - 0.04 = 0.96
-    const difference = targetWeight - rawWeight
-    const compressedDifference = difference / compressionFactor
-    const compressedValue = targetWeight - compressedDifference
-
-    return Math.round(compressedValue * 1000) / 1000
-  }
-
-  // Outside target range - clamp to nearest (0 or target)
-  const distanceToZero = Math.abs(rawWeight)
-  const distanceToTarget = Math.abs(rawWeight - targetWeight)
-  return distanceToZero < distanceToTarget ? 0 : targetWeight
-}
-
 export function useSerialConnection(): UseSerialConnectionReturn {
   const {
     selectedPort,
@@ -238,7 +203,6 @@ export function useSerialConnection(): UseSerialConnectionReturn {
       try {
         const currentStatus = useControllerStateStore.getState()
         const calibrationFactor = useSettingsStore.getState().loadCell.calibrationFactor
-        const weightFilterSettings = useSettingsStore.getState().weightFilter
         const statusUpdate = SerialMessageParser.parseMessage(
           line,
           {
@@ -252,13 +216,9 @@ export function useSerialConnection(): UseSerialConnectionReturn {
         )
 
         if (statusUpdate) {
-          // Apply weight filtering if weight is present
-          if (statusUpdate.weight !== undefined) {
-            statusUpdate.weight = filterWeight(statusUpdate.weight, weightFilterSettings)
-          }
-          // Collect weight readings during weighing state
+          // Collect the readings while weighing. An empty slot is recorded as about 0 g.
           const isWeighing = currentStatus.machineState === MachineState.PESAJE
-          if (isWeighing && statusUpdate.weight !== undefined && statusUpdate.weight > 0) {
+          if (isWeighing && statusUpdate.weight !== undefined) {
             // Add to weight collection buffer
             if (!weightBuffer.current.has(currentStatus.pillCount)) {
               weightBuffer.current.set(currentStatus.pillCount, [])

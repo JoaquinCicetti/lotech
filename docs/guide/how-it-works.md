@@ -73,8 +73,8 @@ In manual mode these checks can be turned off for maintenance, including the max
 
 - They trust the distance sensor. If it stops answering, the controller keeps its last position, which may be "at the top". Check that the position on the screen is right before every session.
 - The dosing wheel has no maximum running time. If the connection fails while you hold **Girar**, it keeps turning until you press the emergency button. With the protections off, the same is true of every part.
-- Nothing checks that a pill dropped. An empty slot is counted as a pill.
-- The emergency button is a signal that the firmware reads about 20 times per second. While the scale is zeroed, which happens after almost every pill, or settings are saved, a stop can be up to about a second late. If its wire breaks or the firmware hangs, it does nothing.
+- Nothing checks that a pill dropped. An empty slot is counted as a pill, although the report shows its weight as about 0 g.
+- In the firmware, the emergency button is a signal that it reads about 20 times per second. While the scale is zeroed, which happens after almost every pill, or settings are saved, a stop can be up to about a second late. If its wire breaks or the firmware hangs, it does nothing. That is why the button must also cut the power, see [Emergency stop](../reference/hardware#emergency-stop).
 
 ::: warning
 Lotech is a prototype, not a certified medical or pharmaceutical device. These checks are software. They do not replace guards, fuses or an emergency stop that cuts power.

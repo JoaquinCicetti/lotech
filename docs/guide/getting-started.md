@@ -23,7 +23,7 @@ Opening the port can restart the Arduino, which loses the batch. On macOS and Li
 1. Load pills in the dosing wheel and put an empty jar on the elevator.
 2. Switch to **Auto** and press **Iniciar lote**.
 3. Enter the batch number and the number of pills, and confirm that you have checked the machine. It starts moving as soon as you press **Iniciar lote** again.
-4. When it finishes, the app asks where to save a CSV report with a weight for every pill. These are [adjusted weights](./troubleshooting#weights), not raw measurements.
+4. When it finishes, the app asks where to save a CSV report with a weight for every pill. These are the scale's readings, see [Weights](./troubleshooting#weights).
 5. Remove the jar and press **Restablecer** before the next batch.
 
 A batch can have up to 64 pills. You can export the current batch at any time, and the last one after it ends.

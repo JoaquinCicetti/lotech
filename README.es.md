@@ -19,7 +19,7 @@ Por favor, respete su propiedad intelectual. El diseño de la máquina, su model
 3. Abra Lotech, elija el puerto y presione **Conectar**. No lo haga durante un lote: puede reiniciar el Arduino.
 4. Cargue las pastillas y coloque un frasco vacío.
 5. Pase a modo **Auto**, presione **Iniciar lote**, ingrese el número de lote y la cantidad de pastillas, y confirme que revisó la máquina. Al iniciar, la máquina se mueve de inmediato.
-6. Al terminar, guarde el reporte (los pesos están [ajustados](https://joaquincicetti.github.io/lotech/guide/troubleshooting#weights), no son la medición directa), retire el frasco y presione **Restablecer**.
+6. Al terminar, guarde el reporte con el peso de cada pastilla, retire el frasco y presione **Restablecer**.
 
 **PARAR TODO** detiene la máquina desde la pantalla, pero depende de la computadora y del cable. En una emergencia use el botón de la máquina.
 

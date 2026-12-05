@@ -6,7 +6,6 @@ import {
   DEFAULT_LOADCELL,
   DEFAULT_PROXIMITY,
   DEFAULT_TIMEOUTS,
-  DEFAULT_WEIGHT_FILTER,
   LED_COUNT,
 } from '@renderer/constants/settings'
 import {
@@ -18,7 +17,6 @@ import {
   LEDSettings,
   LoadCellSettings,
   ProximitySettings,
-  WeightFilterSettings,
 } from '@renderer/types'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -31,7 +29,6 @@ export interface SettingsStore {
   timeouts: HardwareTimeouts
   loadCell: LoadCellSettings
   led: LEDSettings
-  weightFilter: WeightFilterSettings
 
   setDelays: (delays: DelaySettings) => void
   setDosing: (dosing: DosingSettings) => void
@@ -40,14 +37,12 @@ export interface SettingsStore {
   setTimeouts: (timeouts: HardwareTimeouts) => void
   setLoadCell: (loadCell: LoadCellSettings) => void
   setLED: (led: LEDSettings) => void
-  setWeightFilter: (weightFilter: WeightFilterSettings) => void
   updateDelay: (key: keyof DelaySettings, value: number) => void
   updateDosing: (key: keyof DosingSettings, value: number) => void
   updateProximity: (key: keyof ProximitySettings, value: number) => void
   updateElevator: (key: keyof ElevatorSettings, value: number) => void
   updateTimeout: (key: keyof HardwareTimeouts, value: number) => void
   updateLoadCell: (key: keyof LoadCellSettings, value: number) => void
-  updateWeightFilter: (key: keyof WeightFilterSettings, value: number) => void
   updateLEDBrightness: (brightness: number) => void
   updateLEDColor: (index: number, color: LEDColor) => void
   setAllLEDColors: (color: LEDColor) => void
@@ -64,9 +59,6 @@ export const useSettingsStore = create<SettingsStore>()(
       timeouts: DEFAULT_TIMEOUTS,
       loadCell: DEFAULT_LOADCELL,
       led: DEFAULT_LED,
-      weightFilter: {
-        ...DEFAULT_WEIGHT_FILTER,
-      },
 
       setDelays: (delays) => set({ delays }),
       setDosing: (dosing) => set({ dosing }),
@@ -75,7 +67,6 @@ export const useSettingsStore = create<SettingsStore>()(
       setTimeouts: (timeouts) => set({ timeouts }),
       setLoadCell: (loadCell) => set({ loadCell }),
       setLED: (led) => set({ led }),
-      setWeightFilter: (weightFilter) => set({ weightFilter }),
 
       updateDelay: (key, value) =>
         set((state) => ({
@@ -105,11 +96,6 @@ export const useSettingsStore = create<SettingsStore>()(
       updateLoadCell: (key, value) =>
         set((state) => ({
           loadCell: { ...state.loadCell, [key]: value },
-        })),
-
-      updateWeightFilter: (key, value) =>
-        set((state) => ({
-          weightFilter: { ...state.weightFilter, [key]: value },
         })),
 
       updateLEDBrightness: (brightness) =>
@@ -142,16 +128,11 @@ export const useSettingsStore = create<SettingsStore>()(
     }),
     {
       name: 'lotech-settings',
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown) => {
-        const state = persistedState as Partial<SettingsStore>
-        // Ensure compressionFactor exists in weightFilter
-        if (state && state.weightFilter) {
-          state.weightFilter = {
-            ...DEFAULT_WEIGHT_FILTER,
-            ...state.weightFilter,
-          }
-        }
+        const state = persistedState as Partial<SettingsStore> & { weightFilter?: unknown }
+        // Version 2 adjusted the weights it showed and saved. They are now the readings.
+        if (state) delete state.weightFilter
         // Version 1 only knew the first 10 LEDs of the strip
         if (state?.led) {
           const { colors } = state.led
