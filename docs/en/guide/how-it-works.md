@@ -1,5 +1,9 @@
 # How the machine works
 
+::: tip See it move
+The [cycle explorer](./cycle-explorer) shows each stage in an interactive diagram, the path of one pill to scale, and how long a batch takes.
+:::
+
 A batch moves through nine stages. Dosing, weighing and transferring repeat once for every pill.
 
 ```mermaid

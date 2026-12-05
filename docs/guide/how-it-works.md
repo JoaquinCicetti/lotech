@@ -1,5 +1,9 @@
 # Cómo funciona la máquina
 
+::: tip Verlo en movimiento
+El [explorador del ciclo](./cycle-explorer) muestra cada etapa en un diagrama interactivo, el recorrido de una pastilla a escala y cuánto tarda un lote.
+:::
+
 Un lote pasa por nueve etapas. Dosificar, pesar y transferir se repiten una vez por cada pastilla.
 
 ```mermaid

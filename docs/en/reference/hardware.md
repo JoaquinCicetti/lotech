@@ -1,5 +1,9 @@
 # Hardware and wiring
 
+::: tip Interactive drawing
+[Boards and wiring](./wiring) shows every board and every wire. Hover a wire to see which signal it carries and what the firmware does with it.
+:::
+
 The machine was designed and built by [Lotec](https://www.instagram.com/lotec.t4/). The design is their intellectual property, so please ask them before you copy or build it.
 
 ::: danger

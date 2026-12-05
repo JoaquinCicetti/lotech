@@ -1,5 +1,9 @@
 # Hardware y cableado
 
+::: tip Dibujo interactivo
+[Placas y cableado](./wiring) muestra cada placa y cada cable. Al pasar el cursor por un cable se ve qué señal lleva y qué hace el firmware con ella.
+:::
+
 La máquina fue diseñada y construida por [Lotec](https://www.instagram.com/lotec.t4/). El diseño es propiedad intelectual de ellos, así que hay que consultarles antes de copiarla o construirla.
 
 ::: danger
