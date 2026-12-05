@@ -627,8 +627,14 @@ void Grinder::stop() {
 }
 
 void Grinder::run() {
-  // Check for timeout if running and restrictions are enabled
   if (running && ManualMode::hasPhysicalRestrictions()) {
+    // The blade is only covered with the elevator at the top
+    if (!elevator.isAtTop()) {
+      Serial.println(F("ERROR:GRINDER_STOPPED_NOT_AT_TOP"));
+      stop();
+      return;
+    }
+
     if (t_grinder_max > 0 && (millis() - startTime) >= t_grinder_max) {
       Serial.println(F("GRINDER:TIMEOUT_PROTECTION"));
       stop();  // Auto-stop on timeout

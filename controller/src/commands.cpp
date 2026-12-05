@@ -277,6 +277,10 @@ void CommandProcessor::processCommand(const char* command) {
     if (ManualMode::isAuto()) {
       Serial.println(F("WARNING:MANUAL_CMD_IN_AUTO"));
     }
+    if (ManualMode::hasPhysicalRestrictions() && grinder.isRunning()) {
+      Serial.println(F("ERROR:GRINDER_RUNNING_CANNOT_LOWER"));
+      return;
+    }
     if (ManualMode::canMoveElevatorDown()) {
       elevator.moveDown();
     } else {
@@ -324,6 +328,15 @@ void CommandProcessor::processCommand(const char* command) {
 
   // Test relay polarity
   else if (strcmp(command, "RELAY_TEST") == 0) {
+    // This runs the grinder for about 0.6 s, so it follows the same rules as GRINDER_ON
+    if (ManualMode::isAuto()) {
+      Serial.println(F("ERROR:RELAY_TEST_REQUIRES_MANUAL"));
+      return;
+    }
+    if (!elevator.isAtTop() && ManualMode::hasPhysicalRestrictions()) {
+      Serial.println(F("GRINDER:BLOCKED_NOT_AT_TOP"));
+      return;
+    }
     pinMode(MOTOR3_RELAY_PIN, OUTPUT);
     Serial.println(F("RELAY:TESTING_POLARITY"));
 
@@ -390,6 +403,10 @@ void CommandProcessor::processCommand(const char* command) {
 
   // Home command
   else if (strcmp(command, "HOME") == 0) {
+    if (ManualMode::hasPhysicalRestrictions() && grinder.isRunning()) {
+      Serial.println(F("ERROR:GRINDER_RUNNING_CANNOT_LOWER"));
+      return;
+    }
     if (ManualMode::canMoveElevatorDown()) {
       elevator.moveDown();
       Serial.println(F("HOMING:STARTED"));

@@ -183,8 +183,9 @@ void StateMachine::executeStateEntry() {
     case ESTADO4_TRASPASO:
       // Only activate transfer solenoid if elevator is up
       if (!elevator.isAtTop()) {
-        Serial.println("ERROR:ELEVATOR_MUST_BE_UP");
-        changeState(ESTADO1_ASCENSOR);  // Go back to elevating
+        // Going back to ASCENSOR would dose another pill, so stop here
+        setErrorMessage("ELEVADOR NO ARRIBA");
+        changeState(ESTADO_ERROR);
       } else {
         transferSolenoid.activate();
         // Send progress for transfer state
@@ -195,8 +196,8 @@ void StateMachine::executeStateEntry() {
     case ESTADO5_MOLIENDA:
       // Safety check: grinder MUST NOT run if elevator is not at top
       if (!elevator.isAtTop()) {
-        Serial.println(F("ERROR:GRINDER_REQUIRES_ELEVATOR_AT_TOP"));
-        changeState(ESTADO1_ASCENSOR);  // Go back to elevating
+        setErrorMessage("ELEVADOR NO ARRIBA");
+        changeState(ESTADO_ERROR);
       } else {
         // Start grinder
         grinder.start();
@@ -317,8 +318,10 @@ void StateMachine::executeStateContinuous() {
         // Run grinder (checks timeout protection)
         grinder.run();
       } else {
-        // Elevator not at top - don't run grinder
-        Serial.println(F("ERROR:GRINDER_BLOCKED_ELEVATOR_NOT_AT_TOP"));
+        // The jar left the top while grinding
+        grinder.stop();
+        setErrorMessage("ELEVADOR NO ARRIBA");
+        changeState(ESTADO_ERROR);
       }
       break;
 
