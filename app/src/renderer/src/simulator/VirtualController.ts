@@ -124,7 +124,6 @@ export class VirtualController {
   private paused = false
   /** Steps of the dose still to turn when paused, or -1 if it had not started */
   private pausedDoseSteps = -1
-  private hasBooted = false
   private startRequested = false
   private errorMessage: string | null = null
 
@@ -170,10 +169,11 @@ export class VirtualController {
     return this.state
   }
 
-  /** What the board prints after power-up, or on reconnecting to one that kept running. */
-  boot(): void {
-    if (!this.hasBooted) this.emit('LOTECH Controller v1.0')
-    this.hasBooted = true
+  /**
+   * Announces the board to an app that has just connected. It leaves out the firmware's
+   * name, which the app takes as a restart: this board keeps its batch.
+   */
+  announce(): void {
     this.emit(`MODE:${this.auto ? 'AUTO' : 'MANUAL'}`)
     this.emit(`RESTRICTIONS:${this.restrictions ? 'ENABLED' : 'DISABLED'}`)
     this.heartbeat()

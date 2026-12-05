@@ -186,6 +186,14 @@ describe('faults and alarms', () => {
     ])
   })
 
+  it('keeps the record of a batch that starts while the simulator is connecting', () => {
+    startAuto()
+    usePillTrackingStore.getState().startNewCycle('DEMO')
+    board.announce()
+    expect(codes()).toEqual([])
+    expect(usePillTrackingStore.getState().currentCycle?.lotNumber).toBe('DEMO')
+  })
+
   it('does not raise an alarm when the controller powers up with no batch', () => {
     applyMachineReport('LOTECH Controller v1.0')
     expect(codes()).toEqual([])

@@ -49,7 +49,7 @@ export class BrowserSerial implements SerialAPI {
     this.lastTick = performance.now()
     this.timer = setInterval(() => this.tick(), TICK_MS)
     // Give the app a moment to mark itself connected, as a real port would.
-    setTimeout(() => this.timer && this.controller.boot(), 100)
+    setTimeout(() => this.timer && this.controller.announce(), 100)
     return true
   }
 
