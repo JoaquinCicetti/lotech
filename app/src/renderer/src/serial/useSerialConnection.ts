@@ -139,6 +139,9 @@ export function useSerialConnection(): UseSerialConnectionReturn {
       // A new batch must not inherit readings from one that was stopped
       if (line === 'STATE:ASCENSOR') weightBuffer.current.clear()
 
+      // It may have restarted with other settings than the ones on screen
+      if (line.startsWith('LOTECH Controller')) hasReceivedFirstMessage.current = false
+
       // On first message from controller, request settings
       if (!hasReceivedFirstMessage.current && line.trim().length > 0) {
         hasReceivedFirstMessage.current = true

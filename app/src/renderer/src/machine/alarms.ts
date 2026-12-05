@@ -104,9 +104,10 @@ const ALARMS: [RegExp, AlarmDefinition][] = [
       'Revise si hay algo trabado antes de moverlo de nuevo.'
     ),
   ],
-  [/^GRINDER:BLOCKED/, GRINDER_BLOCKED],
+  // The last two come from older firmware
+  [/^GRINDER:BLOCKED|GRINDER_BLOCKED|GRINDER_REQUIRES/, GRINDER_BLOCKED],
   [
-    /ELEVADOR NO ARRIBA/,
+    /ELEVADOR NO ARRIBA|ELEVATOR_MUST_BE_UP/,
     define(
       'ELEVATOR_DROPPED',
       'high',
@@ -142,7 +143,8 @@ const ALARMS: [RegExp, AlarmDefinition][] = [
     ),
   ],
   [
-    /^WARNING:NO_LOADCELL|^LOADCELL:(TARE_TIMEOUT|TARE_NOT_READY|NOT_READY|INIT_FAIL)/,
+    // Not LOADCELL:NOT_READY, which repeats every 5 s and could never be acknowledged
+    /^WARNING:NO_LOADCELL|^LOADCELL:(TARE_TIMEOUT|TARE_NOT_READY|INIT_FAIL)/,
     define(
       'LOAD_CELL',
       'medium',
@@ -159,6 +161,7 @@ const REJECTIONS: [RegExp, string][] = [
   [/CANNOT_DISABLE_RESTRICTIONS/, 'Las protecciones no se pueden desactivar en modo Auto'],
   [/EMERGENCY_ACTIVE/, 'La emergencia sigue activa. Presione Restablecer.'],
   [/RESET_BLOCKED_BUTTON_PRESSED/, 'Suelte el botón de emergencia antes de restablecer'],
+  [/TARE_BLOCKED_PARTS_ON/, 'Apague el molinillo y los empujadores antes de poner en cero'],
   [/GRINDER_RUNNING_CANNOT_LOWER/, 'Apague el molinillo antes de bajar el elevador'],
   [/DOSING_SETTINGS_OUT_OF_RANGE/, 'Ranuras o pastillas por lote fuera de rango'],
   [/ELEVATOR_SPEED_OUT_OF_RANGE/, 'Velocidad del elevador fuera de rango'],

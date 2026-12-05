@@ -380,7 +380,7 @@ export class VirtualController {
       case 'GRINDER_ON':
         if (this.auto) {
           this.emit('WARNING:MANUAL_CMD_IN_AUTO')
-        } else if (this.atTop) {
+        } else if (this.atTop && this.direction !== 'down') {
           this.startGrinder()
           this.emit('GRINDER:ON')
         } else if (!this.restrictions) {
@@ -720,6 +720,7 @@ export class VirtualController {
     this.stateStart = this.now
     this.entryPending = false
     this.reportExpectedDuration()
+    this.updatePosition()
     // Dosing again would drop a second pill, so only finish the turn
     if (this.state === 'DOSIF' && this.pausedDoseSteps >= 0) {
       this.dosingStepsLeft = this.pausedDoseSteps
@@ -749,9 +750,9 @@ export class VirtualController {
         const next = this.distance + (this.direction === 'up' ? -travel : travel)
         this.distance = Math.min(TRAVEL_BOTTOM_MM, Math.max(TRAVEL_TOP_MM, next))
       }
-      this.updatePosition()
-      this.checkElevatorLimits()
     }
+    this.updatePosition()
+    this.checkElevatorLimits()
 
     if (this.dosingStepsLeft > 0) {
       this.dosingStepsLeft -= (s.dosingSpeed * STEP_MS) / 1000
@@ -893,6 +894,9 @@ export class VirtualController {
   }
 
   private tare(): void {
+    if (this.grinderSince !== null || this.transferSince !== null || this.capSince !== null) {
+      return this.emit('ERROR:TARE_BLOCKED_PARTS_ON')
+    }
     if (this.faults.loadCellUnplugged) return this.emit('LOADCELL:TARE_NOT_READY')
     this.tareOffset = this.pillOnScale * COUNTS_PER_GRAM
     this.weight = 0

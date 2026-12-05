@@ -170,6 +170,18 @@ describe('interrupting a batch', () => {
     expect(lines).toContain('ERROR:ELEVADOR NO ARRIBA')
     expect(count('DOSING:COMPLETE')).toBe(1)
   })
+
+  it('stops the grinder with an error if the elevator leaves the top', () => {
+    const board = createController({ lotSize: 1 })
+    startAuto(board)
+    runUntil(board, 'MOLIENDA')
+    board.advance(100)
+    expect(lines).toContain('GRINDER:ON')
+    board.receive('SET_PROXIMITY:300,50') // The elevator is at about 100 mm
+    board.advance(50)
+    expect(lines).toContain('GRINDER:OFF')
+    expect(lines).toContain('ERROR:ELEVADOR NO ARRIBA')
+  })
 })
 
 describe('faults', () => {
@@ -217,7 +229,18 @@ describe('emergency', () => {
   it('refuses everything that moves, and a reset while the button is pressed', () => {
     const board = createController()
     board.setFault('emergencyButton', true)
-    for (const command of ['GRINDER_ON', 'CAP_PUSH', 'TRANSFER_OPEN', 'ELEVATOR_UP', 'RESUME']) {
+    for (const command of [
+      'GRINDER_ON',
+      'CAP_PUSH',
+      'TRANSFER_OPEN',
+      'ELEVATOR_UP',
+      'ELEVATOR_DOWN',
+      'HOME',
+      'DISPENSE_ONE',
+      'DOSING_FWD',
+      'DOSING_BWD',
+      'RESUME',
+    ]) {
       lines = []
       board.receive(command)
       expect(lines).toEqual(['ERROR:EMERGENCY_ACTIVE_CANNOT_MOVE'])
@@ -237,6 +260,26 @@ describe('emergency', () => {
 })
 
 describe('manual control', () => {
+  it('does not start the grinder while the elevator goes down', () => {
+    const board = createController()
+    board.receive('ELEVATOR_UP')
+    board.advance(4000)
+    board.receive('ELEVATOR_DOWN')
+    board.receive('GRINDER_ON')
+    expect(lines).toContain('GRINDER:BLOCKED_NOT_AT_TOP')
+    expect(lines).not.toContain('GRINDER:ON')
+  })
+
+  it('does not zero the scale while the grinder runs', () => {
+    const board = createController()
+    board.receive('ELEVATOR_UP')
+    board.advance(4000)
+    board.receive('GRINDER_ON')
+    board.receive('LOADCELL_TARE')
+    expect(lines).toContain('ERROR:TARE_BLOCKED_PARTS_ON')
+    expect(lines).not.toContain('LOADCELL:TARED')
+  })
+
   it('does not lower the elevator while the grinder runs', () => {
     const board = createController()
     board.receive('ELEVATOR_UP')

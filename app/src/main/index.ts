@@ -7,6 +7,14 @@ import { SerialPort } from 'serialport'
 let mainWindow: BrowserWindow | null = null
 const ports: Record<string, SerialPort> = {}
 
+/** Opening and closing a port take time, so each one waits for the previous to finish. */
+const turns: Record<string, Promise<unknown>> = {}
+function inTurn(path: string, task: () => Promise<void>): Promise<void> {
+  const result = (turns[path] ?? Promise.resolve()).then(task)
+  turns[path] = result.catch(() => undefined)
+  return result
+}
+
 function send(channel: string, payload: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
 }
@@ -73,7 +81,7 @@ function registerHandlers(): void {
   ipcMain.handle('serial:list', async () => SerialPort.list())
 
   ipcMain.handle('serial:open', async (_e, { path, baudRate }) => {
-    await openPort(path, baudRate)
+    await inTurn(path, () => openPort(path, baudRate))
     return true
   })
 
@@ -89,7 +97,7 @@ function registerHandlers(): void {
   })
 
   ipcMain.handle('serial:close', async (_e, path) => {
-    await closePort(path)
+    await inTurn(path, () => closePort(path))
     return true
   })
 
@@ -136,7 +144,7 @@ function createWindow(): void {
 
   window.on('closed', () => {
     if (mainWindow === window) mainWindow = null
-    for (const path of Object.keys(ports)) void closePort(path)
+    for (const path of Object.keys(ports)) void inTurn(path, () => closePort(path))
   })
 
   window.on('ready-to-show', () => {
