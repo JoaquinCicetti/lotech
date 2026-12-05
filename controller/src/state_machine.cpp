@@ -46,6 +46,7 @@ StateMachine::StateMachine() {
   pastillasCount = 0;
   isPaused = false;
   pausedFromState = ESTADO0_INICIO;
+  doseStepsLeft = -1;
   appHasStarted = false;  // Require app to start first
   currentErrorMessage = nullptr;
 }
@@ -76,21 +77,17 @@ void StateMachine::changeState(State newState) {
     }
     
     // Report expected delay for new state (for loading animation)
-    unsigned long expectedDelay = getExpectedStateDelay(newState);
-    if (expectedDelay > 0) {
-      Serial.print("PROGRESS:");
-      Serial.print(getStateName(newState));
-      Serial.print(",");
-      Serial.println(expectedDelay);
-
-      // Debug: Show actual variable values
-      if (newState == ESTADO1_ASCENSOR) {
-        Serial.print(F("DEBUG:t_elev_up="));
-        Serial.println(t_elev_up);
-      }
-      // Removed Serial.flush() - blocking operation
-    }
+    sendExpectedDelay();
   }
+}
+
+void StateMachine::sendExpectedDelay() const {
+  unsigned long expectedDelay = getExpectedStateDelay(currentState);
+  if (expectedDelay == 0) return;
+  Serial.print(F("PROGRESS:"));
+  Serial.print(getStateName(currentState));
+  Serial.print(F(","));
+  Serial.println(expectedDelay);
 }
 
 unsigned long StateMachine::getExpectedStateDelay(State state) const {
@@ -534,6 +531,7 @@ void StateMachine::pause() {
   // Save current state and set pause flag
   pausedFromState = currentState;
   isPaused = true;
+  doseStepsLeft = stateJustChanged ? -1 : dosingWheel.stepsLeft();
 
   // Stop all hardware immediately
   elevator.stop();
@@ -571,12 +569,17 @@ void StateMachine::resume() {
     oledDisplay.showState(getStateName(pausedFromState), pastillasCount, lot_size);
   }
 
-  // Resume hardware based on the state we paused from
-  // We need to re-execute the state entry to restart operations
   currentState = pausedFromState;
-  stateTimer = millis(); // Reset timer for the state
-  stateJustChanged = true;
-  executeStateEntry();
+  stateTimer = millis();
+  stateJustChanged = false;  // The entry actions run here, not again in the main loop
+  sendExpectedDelay();
+
+  if (currentState == ESTADO2_DOSIFICACION && doseStepsLeft >= 0) {
+    // Dosing again would drop a second pill, so only finish the turn
+    dosingWheel.finishDose(doseStepsLeft);
+  } else {
+    executeStateEntry();
+  }
 }
 
 void StateMachine::abort() {

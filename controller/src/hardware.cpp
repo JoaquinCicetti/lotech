@@ -241,6 +241,7 @@ void DosingWheel::init() {
 void DosingWheel::dispenseOne() {
   // Only dispense if not already dispensing
   if (!dosingInProgress) {
+    continuousMode = false;
     // Calculate steps based on current wheel divisions
     // STEPS_PER_REVOLUTION is already 1600 (includes microstepping)
     // But we need more rotation for proper pill dispensing
@@ -255,6 +256,11 @@ void DosingWheel::dispenseOne() {
   }
 }
 
+void DosingWheel::finishDose(long steps) {
+  continuousMode = false;
+  motor.move(steps);
+  dosingInProgress = steps != 0;
+}
 
 void DosingWheel::stop() {
   // Drop the remaining steps. motor.stop() would plan a slow-down instead, and the

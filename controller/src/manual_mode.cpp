@@ -17,6 +17,14 @@ void ManualMode::init() {
 }
 
 void ManualMode::setMode(OperatingMode mode) {
+  if (mode == MODE_MANUAL) {
+    // A batch in progress stays paused until RESUME, so no stage is cut short
+    if (currentMode == MODE_AUTO) stateMachine.pause();
+    inputs.simulateStart(false);
+  } else if (currentMode == MODE_MANUAL) {
+    // Nothing started by hand keeps running into a batch
+    stopAllHardware();
+  }
   currentMode = mode;
 
   // Update OLED display
@@ -25,7 +33,7 @@ void ManualMode::setMode(OperatingMode mode) {
       oledDisplay.showManualMode();
     } else {
       // Show current state when switching to auto
-      oledDisplay.showState(stateMachine.getStateName(),
+      oledDisplay.showState(stateMachine.getPausedState() ? "PAUSADO" : stateMachine.getStateName(),
                            stateMachine.getPillCount(),
                            stateMachine.getLotSize());
     }
@@ -33,12 +41,7 @@ void ManualMode::setMode(OperatingMode mode) {
 
   if (mode == MODE_MANUAL) {
     // Stop any automatic processes
-    // Stop all hardware when switching to manual
-    elevator.stop();
-    dosingWheel.stop();
-    grinder.stop();
-    transferSolenoid.deactivate();
-    capSolenoid.deactivate();
+    stopAllHardware();
     Serial.println(F("MODE:MANUAL"));
   } else {
     // AUTO MODE - ALWAYS enable safety restrictions

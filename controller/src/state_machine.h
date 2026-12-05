@@ -61,6 +61,7 @@ private:
   // Pause state
   bool isPaused;
   State pausedFromState;
+  long doseStepsLeft;  // Steps of the dose still to turn when paused, or -1 if it had not started
 
   // App initialization tracking
   bool appHasStarted;  // True once app sends START command
@@ -94,6 +95,8 @@ public:
   
   // Helper functions
   unsigned long getExpectedStateDelay(State state) const;
+
+  void sendExpectedDelay() const;  // For the app's progress bar
 
   // State persistence
   void saveStateToEEPROM();

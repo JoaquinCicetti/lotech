@@ -62,6 +62,8 @@ public:
   DosingWheel();
   void init();
   void dispenseOne();
+  long stepsLeft() { return dosingInProgress ? motor.distanceToGo() : 0; }
+  void finishDose(long steps);  // Turn the rest of an interrupted dose
   void stop();
   void run();  // Call in loop
   bool isDispensing() const { return dosingInProgress; }
