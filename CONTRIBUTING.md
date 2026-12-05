@@ -35,6 +35,8 @@ Say in the pull request whether you tested on a real machine.
 
 ## Documentation
 
+The site is built with [VitePress](https://vitepress.dev/), so its components are Vue, while the app and simulator are React. That is deliberate: the docs are where we learn Vue. [ADR-005](docs/en/adr/005-vue-for-docs.md) explains why and compares the two. Keep code the two share, like the 3D scene, in plain TypeScript.
+
 The landing page uses code and the 3D model from `app/`, so install that first. Diagrams are written in [Mermaid](https://mermaid.js.org/). The simulator link only works on the published site.
 
 ```bash
