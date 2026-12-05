@@ -92,7 +92,6 @@ void setup() {
 
   Serial.println(F("Starting in MANUAL mode"));
   Serial.println(F("Physical restrictions: ENABLED"));
-  Serial.println(F("Type HELP for commands"));
   Serial.println(F("========================================"));
 
   Serial.print(F("Current state: "));

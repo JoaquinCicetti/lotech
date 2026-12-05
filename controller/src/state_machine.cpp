@@ -156,8 +156,6 @@ void StateMachine::executeStateEntry() {
     case ESTADO1_ASCENSOR:
       // Start elevator going up
       elevator.moveUp();
-      // Send progress for elevator state
-      SerialProtocol::sendProgress("1_ASCENSOR", t_elev_up);
       break;
 
     case ESTADO2_DOSIFICACION:
@@ -165,8 +163,6 @@ void StateMachine::executeStateEntry() {
       dosingWheel.dispenseOne();
       Serial.print(F("DOSING:PILL_"));
       Serial.println(pastillasCount + 1);
-      // Send progress for dosing state
-      SerialProtocol::sendProgress("2_DOSIFICACION", t_step_settle);
       break;
       
     case ESTADO3_PESAJE:
@@ -176,8 +172,6 @@ void StateMachine::executeStateEntry() {
       if (loadCell.isConnected()) {
         loadCell.readWeight();  // Get initial reading
       }
-      // Send progress for weighing state
-      SerialProtocol::sendProgress("3_PESAJE", t_weight_settle);
       break;
       
     case ESTADO4_TRASPASO:
@@ -188,8 +182,6 @@ void StateMachine::executeStateEntry() {
         changeState(ESTADO_ERROR);
       } else {
         transferSolenoid.activate();
-        // Send progress for transfer state
-        SerialProtocol::sendProgress("4_TRASPASO", t_transfer);
       }
       break;
       
@@ -201,23 +193,17 @@ void StateMachine::executeStateEntry() {
       } else {
         // Start grinder
         grinder.start();
-        // Send progress for grinding state
-        SerialProtocol::sendProgress("5_MOLIENDA", t_grind);
       }
       break;
       
     case ESTADO6_DESCARGA:
       // Start elevator going down
       elevator.moveDown();
-      // Send progress for discharge state
-      SerialProtocol::sendProgress("6_DESCARGA", t_elev_down);
       break;
       
     case ESTADO7_CIERRE:
       // Activate cap solenoid
       capSolenoid.activate();
-      // Send progress for capping state
-      SerialProtocol::sendProgress("7_CIERRE", t_cap_push);
       break;
       
     case ESTADO8_RETIRO:

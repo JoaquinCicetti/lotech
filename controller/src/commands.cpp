@@ -799,7 +799,11 @@ void CommandProcessor::sendStatus() {
   Serial.print(F(",STATE:"));
   Serial.print(stateMachine.getStateName());
   Serial.print(F(",PILLS:"));
-  Serial.println(stateMachine.getPillCount());
+  Serial.print(stateMachine.getPillCount());
+  Serial.print(F(",PAUSED:"));
+  Serial.print(stateMachine.getPausedState() ? 1 : 0);
+  Serial.print(F(",EMERGENCY:"));
+  Serial.println(isEmergencyActive ? 1 : 0);
 }
 
 void CommandProcessor::sendDelays() {
