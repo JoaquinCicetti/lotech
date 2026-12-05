@@ -22,7 +22,7 @@ Pick a stage to see which parts are on, what ends it, what can go wrong and whic
 
 ## The path of a pill
 
-A side view of the machine, following a batch of three pills: the wheel drops it, the scale weighs it, the solenoid pushes it down the chute and the pipe into the jar, the grinder grinds the batch and the jar comes down for its lid.
+The machine seen from the side, to scale with the 3D model's measurements, following a batch of three pills: the wheel drops it, the scale weighs it, the solenoid pushes it down the chute and the pipe into the jar, the grinder grinds the batch and the jar comes down for its lid. In the corner, the wheel seen from above shows how it turns one slot per pill.
 
 <PillPath />
 

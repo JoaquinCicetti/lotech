@@ -22,7 +22,7 @@ Al elegir una etapa se ve qué partes están encendidas, qué la termina, qué p
 
 ## El recorrido de una pastilla
 
-Un esquema de la máquina de costado, siguiendo un lote de tres pastillas: la rueda la suelta, la balanza la pesa, el solenoide la empuja por la rampa y el caño hasta el frasco, el molino muele el lote y el frasco baja a recibir su tapa.
+La máquina vista de costado, a escala con las medidas del modelo 3D, siguiendo un lote de tres pastillas: la rueda la suelta, la balanza la pesa, el solenoide la empuja por la rampa y el caño hasta el frasco, el molino muele el lote y el frasco baja a recibir su tapa. En la esquina, la rueda vista desde arriba muestra cómo gira una ranura por pastilla.
 
 <PillPath />
 
