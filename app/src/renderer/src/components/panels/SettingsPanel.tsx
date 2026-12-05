@@ -295,7 +295,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = (props) => {
       </Collapsible>
 
       <Collapsible title="Luces" icon={<Lightbulb className="size-4" />}>
-        <LEDControlPanel />
+        <LEDControlPanel disabled={disabled} />
       </Collapsible>
 
       <div className="flex flex-wrap gap-2 p-4">

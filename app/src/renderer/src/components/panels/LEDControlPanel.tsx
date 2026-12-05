@@ -27,7 +27,7 @@ const QUICK_COLORS = [
 const GROUP_SIZE = 10
 const GROUPS = Array.from({ length: LED_COUNT / GROUP_SIZE }, (_, i) => i * GROUP_SIZE)
 
-export const LEDControlPanel: React.FC = () => {
+export const LEDControlPanel: React.FC<{ disabled: boolean }> = ({ disabled }) => {
   const { led, updateLEDBrightness, updateLEDColor, setAllLEDColors } = useSettingsStore()
   const [selectedLEDs, setSelectedLEDs] = useState<Set<number>>(new Set())
   const [currentColor, setCurrentColor] = useState<LEDColor>({ r: 255, g: 255, b: 255 })
@@ -116,7 +116,7 @@ export const LEDControlPanel: React.FC = () => {
   }
 
   return (
-    <div className="space-y-3">
+    <fieldset disabled={disabled} className="min-w-0 space-y-3 disabled:opacity-50">
       {/* Brightness slider */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -125,10 +125,10 @@ export const LEDControlPanel: React.FC = () => {
         </div>
         <Slider
           value={[led.brightness]}
-          onValueChange={([value]) => {
-            updateLEDBrightness(value)
-            setLEDBrightness(value)
-          }}
+          disabled={disabled}
+          onValueChange={([value]) => updateLEDBrightness(value)}
+          // The controller saves every brightness it receives, so send only the final one
+          onValueCommit={([value]) => void setLEDBrightness(value)}
           min={0}
           max={255}
           step={1}
@@ -272,6 +272,6 @@ export const LEDControlPanel: React.FC = () => {
       >
         Apagar todo
       </Button>
-    </div>
+    </fieldset>
   )
 }

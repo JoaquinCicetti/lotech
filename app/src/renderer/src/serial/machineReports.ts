@@ -1,5 +1,6 @@
 import { isValidMachineState } from '@renderer/constants/states'
 import { APP_ALARMS, getAlarm, getRejection } from '@renderer/machine/alarms'
+import { isMidBatch } from '@renderer/machine/status'
 import { useAlarmStore } from '@renderer/store/alarmStore'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
 import { usePillTrackingStore } from '@renderer/store/pillTrackingStore'
@@ -22,11 +23,23 @@ export function applyMachineReport(rawLine: string): void {
   const rejection = getRejection(line)
   if (rejection) toast.warning(rejection)
 
-  const status = /^STATUS:MODE:(AUTO|MANUAL),STATE:(\w+),PILLS:(\d+)/.exec(line)
+  if (line.startsWith('LOTECH Controller')) return handleRestart()
+
+  // Older firmware does not send the last two fields
+  const status =
+    /^STATUS:MODE:(AUTO|MANUAL),STATE:(\w+),PILLS:(\d+)(?:,PAUSED:([01]),EMERGENCY:([01]))?/.exec(
+      line
+    )
   if (status) {
     useUIStore.getState().setMode(status[1] === 'AUTO' ? AppMode.AUTO : AppMode.MANUAL)
     applyState(status[2])
-    store.setState({ isSynced: true, pillCount: Number(status[3]) })
+    store.setState({
+      isSynced: true,
+      pillCount: Number(status[3]),
+      ...(status[4] && { isPaused: status[4] === '1' }),
+      // A stop sent from the app is not an emergency for the controller, so 0 clears nothing
+      ...(status[5] === '1' && { isEmergencyStopped: true }),
+    })
     return
   }
 
@@ -59,6 +72,10 @@ export function applyMachineReport(rawLine: string): void {
         emergencyButtonHeld: true,
         startPending: false,
       })
+    case 'EMERGENCY:BLOCKED_START':
+      return store.setState({ isEmergencyStopped: true, startPending: false })
+    case 'ERROR:RESET_BLOCKED_BUTTON_PRESSED':
+      return store.setState({ isEmergencyStopped: true, emergencyButtonHeld: true })
     case 'EMERGENCY:BUTTON_RELEASED':
     case 'EMERGENCY:INITIAL_STATE:NOT_PRESSED':
       return store.setState({ emergencyButtonHeld: false })
@@ -70,6 +87,18 @@ export function applyMachineReport(rawLine: string): void {
       return store.getState().resetState()
     }
   }
+}
+
+/** The controller prints its name when it powers up. It does not remember a batch. */
+function handleRestart(): void {
+  const store = useControllerStateStore
+  const { isSynced, machineState } = store.getState()
+  const batch = usePillTrackingStore.getState().endCycle('fault')
+  if (batch || (isSynced && isMidBatch(machineState))) {
+    useAlarmStore.getState().raise(APP_ALARMS.controllerRestarted)
+  }
+  // Ask again for everything, as after connecting
+  store.getState().clearForConnection()
 }
 
 function applyState(state: string): void {

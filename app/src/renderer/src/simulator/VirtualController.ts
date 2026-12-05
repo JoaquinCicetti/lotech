@@ -55,7 +55,7 @@ export interface VirtualControllerOptions {
   random?: () => number
 }
 
-// Defaults from controller/src/config.h, except where noted.
+// Defaults from controller/src/config.h.
 export const DEFAULT_CONTROLLER_SETTINGS: ControllerSettings = {
   settle: 1500,
   weight: 2000,
@@ -67,8 +67,7 @@ export const DEFAULT_CONTROLLER_SETTINGS: ControllerSettings = {
   transferMax: 10000,
   capMax: 10000,
   grinderMax: 30000,
-  // The app sends twice the number of slots, so this is a 21-slot wheel as
-  // configured from the app. An unconfigured board starts with 21.
+  // Twice the number of slots, so this is a 21-slot wheel.
   wheelDivisions: 42,
   lotSize: 10,
   dosingSpeed: 800,
@@ -87,6 +86,12 @@ const ELEVATOR_MAX_SPEED = 2000
 const HEARTBEAT_INTERVAL = 5000
 const PROX_HYSTERESIS = 20
 const LED_COUNT = 30
+const WHEEL_DIVISIONS_MAX = 128
+const LOT_SIZE_MAX = 200
+
+/** Commands that move or power something. Refused until RESET clears an emergency. */
+const ENERGIZES_HARDWARE =
+  /^(DOSING_FWD|DOSING_BWD|DISPENSE_ONE|ELEVATOR_UP|ELEVATOR_DOWN|HOME|GRINDER_ON|RELAY_TEST|TRANSFER_OPEN|CAP_PUSH|RESUME|DOSING_STEPS:.*)$/
 
 // Physical model. The elevator crosses its default 200 mm in about 2.5 s.
 const MM_PER_STEP = 0.1
@@ -117,6 +122,9 @@ export class VirtualController {
   private entryPending = false
   private pills = 0
   private paused = false
+  /** Steps of the dose still to turn when paused, or -1 if it had not started */
+  private pausedDoseSteps = -1
+  private hasBooted = false
   private startRequested = false
   private errorMessage: string | null = null
 
@@ -162,9 +170,10 @@ export class VirtualController {
     return this.state
   }
 
-  /** What the board prints after power-up. */
+  /** What the board prints after power-up, or on reconnecting to one that kept running. */
   boot(): void {
-    this.emit('LOTECH Controller v1.0')
+    if (!this.hasBooted) this.emit('LOTECH Controller v1.0')
+    this.hasBooted = true
     this.emit(`MODE:${this.auto ? 'AUTO' : 'MANUAL'}`)
     this.emit(`RESTRICTIONS:${this.restrictions ? 'ENABLED' : 'DISABLED'}`)
     this.heartbeat()
@@ -210,6 +219,10 @@ export class VirtualController {
   }
 
   private process(command: string): void {
+    if (this.emergencyActive && ENERGIZES_HARDWARE.test(command)) {
+      return this.emit('ERROR:EMERGENCY_ACTIVE_CANNOT_MOVE')
+    }
+
     const colon = command.indexOf(':')
     if (command.startsWith('SET_') && colon > 0) {
       if (this.applySetting(command.slice(0, colon), command.slice(colon + 1))) return
@@ -219,7 +232,8 @@ export class VirtualController {
     switch (command) {
       case 'STATUS':
         return this.emit(
-          `STATUS:MODE:${this.auto ? 'AUTO' : 'MANUAL'},STATE:${this.state},PILLS:${this.pills}`
+          `STATUS:MODE:${this.auto ? 'AUTO' : 'MANUAL'},STATE:${this.state},PILLS:${this.pills}` +
+            `,PAUSED:${Number(this.paused)},EMERGENCY:${Number(this.emergencyActive)}`
         )
       case 'GET:DELAYS':
         return this.emit(`DELAYS:${DELAY_KEYS.map((key) => `${key}:${s[key]}`).join(',')}`)
@@ -241,10 +255,14 @@ export class VirtualController {
         return this.emit('SETTINGS:RESET_TO_DEFAULTS')
 
       case 'MODE:MANUAL':
+        // A batch in progress stays paused until RESUME
+        if (this.auto) this.pause()
+        this.startRequested = false
         this.auto = false
         this.stopHardware()
         return this.emit('MODE:MANUAL')
       case 'MODE:AUTO':
+        if (!this.auto) this.stopHardware()
         this.auto = true
         this.restrictions = true
         this.emit('MODE:AUTO')
@@ -261,14 +279,11 @@ export class VirtualController {
         return this.emit('WARNING:SAFETY_BYPASSED')
 
       case 'CLEAR_STATE':
-        this.pills = 0
-        this.changeState('INICIO')
-        return this.emit('STATE:CLEARED')
+        this.abort()
+        this.emit('STATE:CLEARED')
+        return this.emit('PILLS:0/0')
       case 'EMERGENCY_STOP':
-        this.stopHardware()
-        this.startRequested = false
-        this.pills = 0
-        this.changeState('INICIO')
+        this.abort()
         this.emit('EMERGENCY:STOPPED')
         return this.emit('PILLS:0/0')
 
@@ -282,10 +297,9 @@ export class VirtualController {
         return this.emit('AUTO:STARTED')
       case 'STOP':
         if (!this.auto) return this.emit('ERROR:STOP_REQUIRES_AUTO')
-        this.changeState('INICIO')
-        this.stopHardware()
-        this.startRequested = false
-        return this.emit('AUTO:STOPPED')
+        this.abort()
+        this.emit('AUTO:STOPPED')
+        return this.emit('PILLS:0/0')
       case 'PAUSE':
         if (!this.auto) return this.emit('ERROR:PAUSE_REQUIRES_AUTO')
         this.pause()
@@ -295,16 +309,13 @@ export class VirtualController {
         this.resume()
         return this.emit('AUTO:RESUMED')
       case 'RESET':
+        if (this.faults.emergencyButton) {
+          this.stopHardware()
+          return this.emit('ERROR:RESET_BLOCKED_BUTTON_PRESSED')
+        }
         this.emergencyActive = false
-        this.stopHardware()
-        this.startRequested = false
-        // The firmware leaves its paused flag set here, so a cycle started after
-        // pause + reset never runs. The simulator does what RESET is meant to do.
-        this.paused = false
-        this.pills = 0
-        this.errorMessage = null
-        this.pillOnScale = 0
-        this.changeState('INICIO')
+        this.abort()
+        this.pillOnScale = 0 // the operator clears the scale
         this.emit('SYSTEM:RESET_COMPLETE')
         this.emit('PILLS:0/0')
         return this.emit('ELEVATOR:RESET_TO_BOTTOM')
@@ -347,14 +358,18 @@ export class VirtualController {
         return true
       case 'ELEVATOR_DOWN':
         warnIfAuto()
-        if (this.restrictions && this.atBottom) this.emit('ELEVATOR:BLOCKED_BOTTOM')
+        if (this.restrictions && this.grinderSince !== null) {
+          this.emit('ERROR:GRINDER_RUNNING_CANNOT_LOWER')
+        } else if (this.restrictions && this.atBottom) this.emit('ELEVATOR:BLOCKED_BOTTOM')
         else this.moveElevator('down')
         return true
       case 'ELEVATOR_STOP':
         this.stopElevator()
         return true
       case 'HOME':
-        if (this.restrictions && this.atBottom) {
+        if (this.restrictions && this.grinderSince !== null) {
+          this.emit('ERROR:GRINDER_RUNNING_CANNOT_LOWER')
+        } else if (this.restrictions && this.atBottom) {
           this.emit('HOMING:BLOCKED')
         } else {
           this.moveElevator('down')
@@ -424,7 +439,11 @@ export class VirtualController {
         break
       case 'SET_DOSING': {
         const [divisions, lot, speed] = numbers
-        if (!(divisions > 0) || !(lot > 0)) return true
+        if (!Number.isFinite(divisions) || !Number.isFinite(lot)) return true
+        if (divisions < 1 || divisions > WHEEL_DIVISIONS_MAX || lot < 1 || lot > LOT_SIZE_MAX) {
+          this.emit('ERROR:DOSING_SETTINGS_OUT_OF_RANGE')
+          return true
+        }
         s.wheelDivisions = Math.trunc(divisions)
         s.lotSize = Math.trunc(lot)
         if (speed > 0) s.dosingSpeed = Math.trunc(speed)
@@ -524,12 +543,13 @@ export class VirtualController {
             this.enterState()
           }
           this.transition()
-          this.runHardware()
+          this.runMotors()
         }
       } else {
-        this.runHardware()
+        this.runMotors()
       }
     }
+    this.checkLimits()
     this.report()
   }
 
@@ -540,8 +560,12 @@ export class VirtualController {
     this.entryPending = true
     this.emit(`STATE:${next}`)
     if (next === 'DOSIF' || next === 'PESAJE' || next === 'TRASPASO') this.reportPills()
-    const expected = this.expectedDuration(next)
-    if (expected > 0) this.emit(`PROGRESS:${next},${expected}`)
+    this.reportExpectedDuration()
+  }
+
+  private reportExpectedDuration(): void {
+    const expected = this.expectedDuration(this.state)
+    if (expected > 0) this.emit(`PROGRESS:${this.state},${expected}`)
   }
 
   private expectedDuration(state: ControllerState): number {
@@ -571,13 +595,9 @@ export class VirtualController {
       case 'PESAJE':
         return this.emit('WEIGHT:START')
       case 'TRASPASO':
-        if (this.atTop) return this.openTransfer()
-        this.emit('ERROR:ELEVATOR_MUST_BE_UP')
-        return this.changeState('ASCENSOR')
+        return this.atTop ? this.openTransfer() : this.fail('ELEVADOR NO ARRIBA')
       case 'MOLIENDA':
-        if (this.atTop) return this.startGrinder()
-        this.emit('ERROR:GRINDER_REQUIRES_ELEVATOR_AT_TOP')
-        return this.changeState('ASCENSOR')
+        return this.atTop ? this.startGrinder() : this.fail('ELEVADOR NO ARRIBA')
       case 'DESCARGA':
         return this.moveElevator('down')
       case 'CIERRE':
@@ -651,6 +671,11 @@ export class VirtualController {
         }
         break
       case 'MOLIENDA':
+        if (!this.atTop) {
+          this.stopGrinder()
+          this.fail('ELEVADOR NO ARRIBA')
+          break
+        }
         if (elapsed < s.grind) break
         this.stopGrinder()
         this.changeState('DESCARGA')
@@ -681,6 +706,7 @@ export class VirtualController {
   private pause(): void {
     if (this.paused || ['INICIO', 'RETIRO', 'ERROR'].includes(this.state)) return
     this.paused = true
+    this.pausedDoseSteps = this.entryPending ? -1 : this.dosingStepsLeft
     this.stopHardware()
     this.emit('PAUSED:1')
     this.emit(`PAUSED_FROM:${this.state}`)
@@ -692,12 +718,29 @@ export class VirtualController {
     this.emit('PAUSED:0')
     this.emit(`RESUMING:${this.state}`)
     this.stateStart = this.now
-    this.entryPending = true
+    this.entryPending = false
+    this.reportExpectedDuration()
+    // Dosing again would drop a second pill, so only finish the turn
+    if (this.state === 'DOSIF' && this.pausedDoseSteps >= 0) {
+      this.dosingStepsLeft = this.pausedDoseSteps
+    } else {
+      this.enterState()
+    }
+  }
+
+  /** Drops the batch: no pause, no pending start, no pills. */
+  private abort(): void {
+    this.stopHardware()
+    this.paused = false
+    this.startRequested = false
+    this.pills = 0
+    this.errorMessage = null
+    this.changeState('INICIO')
   }
 
   // ---------------------------------------------------------------- hardware
 
-  private runHardware(): void {
+  private runMotors(): void {
     const s = this.settings
 
     if (this.direction) {
@@ -718,8 +761,16 @@ export class VirtualController {
         this.emit('DOSING:COMPLETE')
       }
     }
+  }
 
+  /** Runs in every mode, also while paused or in an emergency. */
+  private checkLimits(): void {
+    const s = this.settings
     if (!this.restrictions) return
+    if (this.grinderSince !== null && !this.atTop) {
+      this.emit('ERROR:GRINDER_STOPPED_NOT_AT_TOP')
+      this.stopGrinder()
+    }
     const expired = (since: number | null, limit: number): boolean =>
       since !== null && limit > 0 && this.now - since >= limit
     if (expired(this.grinderSince, s.grinderMax)) {

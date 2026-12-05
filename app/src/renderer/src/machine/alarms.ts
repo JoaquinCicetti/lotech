@@ -37,6 +37,12 @@ export const APP_ALARMS = {
     'Se perdió la comunicación con la máquina',
     'Revise el cable USB y la alimentación. La máquina puede haber seguido funcionando.'
   ),
+  controllerRestarted: define(
+    'CONTROLLER_RESTARTED',
+    'high',
+    'El controlador se reinició durante un lote',
+    'El lote se perdió. Revise la alimentación y retire el frasco antes de empezar otro.'
+  ),
   emergencyButton: define(
     'EMERGENCY_BUTTON',
     'high',
@@ -98,14 +104,23 @@ const ALARMS: [RegExp, AlarmDefinition][] = [
       'Revise si hay algo trabado antes de moverlo de nuevo.'
     ),
   ],
-  [/GRINDER_BLOCKED|GRINDER_REQUIRES|^GRINDER:BLOCKED/, GRINDER_BLOCKED],
+  [/^GRINDER:BLOCKED/, GRINDER_BLOCKED],
   [
-    /^ERROR:ELEVATOR_MUST_BE_UP/,
+    /ELEVADOR NO ARRIBA/,
     define(
       'ELEVATOR_DROPPED',
-      'medium',
+      'high',
       'El elevador no estaba arriba',
-      'El controlador lo está subiendo de nuevo. Si se repite, revise el sensor.'
+      'El lote se detuvo. Revise el elevador y su sensor. Luego presione Restablecer.'
+    ),
+  ],
+  [
+    /GRINDER_STOPPED_NOT_AT_TOP/,
+    define(
+      'GRINDER_STOPPED',
+      'medium',
+      'El molinillo se apagó',
+      'El elevador dejó de estar arriba. Súbalo antes de encenderlo de nuevo.'
     ),
   ],
   [
@@ -127,7 +142,7 @@ const ALARMS: [RegExp, AlarmDefinition][] = [
     ),
   ],
   [
-    /^WARNING:NO_LOADCELL|^LOADCELL:TARE_TIMEOUT/,
+    /^WARNING:NO_LOADCELL|^LOADCELL:(TARE_TIMEOUT|TARE_NOT_READY|NOT_READY|INIT_FAIL)/,
     define(
       'LOAD_CELL',
       'medium',
@@ -142,7 +157,10 @@ const REJECTIONS: [RegExp, string][] = [
   [/_REQUIRES_AUTO/, 'Ese comando solo funciona en modo Auto'],
   [/_REQUIRES_MANUAL|MANUAL_MODE_REQUIRED|MANUAL_CMD_IN_AUTO/, 'Ese comando es para modo Manual'],
   [/CANNOT_DISABLE_RESTRICTIONS/, 'Las protecciones no se pueden desactivar en modo Auto'],
-  [/EMERGENCY_ACTIVE_CANNOT_START/, 'La emergencia sigue activa. Presione Restablecer.'],
+  [/EMERGENCY_ACTIVE/, 'La emergencia sigue activa. Presione Restablecer.'],
+  [/RESET_BLOCKED_BUTTON_PRESSED/, 'Suelte el botón de emergencia antes de restablecer'],
+  [/GRINDER_RUNNING_CANNOT_LOWER/, 'Apague el molinillo antes de bajar el elevador'],
+  [/DOSING_SETTINGS_OUT_OF_RANGE/, 'Ranuras o pastillas por lote fuera de rango'],
   [/ELEVATOR_SPEED_OUT_OF_RANGE/, 'Velocidad del elevador fuera de rango'],
   [/UNKNOWN_CMD/, 'El controlador no reconoce ese comando'],
 ]

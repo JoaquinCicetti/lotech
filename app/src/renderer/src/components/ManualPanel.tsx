@@ -46,7 +46,10 @@ export const ManualPanel: React.FC = () => {
         </p>
       </div>
 
-      <Group title="Elevador">
+      <Group
+        title="Elevador"
+        note={isProtected && isGrinding ? 'Apague el molinillo para poder bajarlo.' : undefined}
+      >
         <HoldButton
           disabled={locked || (isProtected && sensors.posAlta)}
           onPress={testElevatorUp}
@@ -55,7 +58,7 @@ export const ManualPanel: React.FC = () => {
           <ArrowUp /> Subir ●
         </HoldButton>
         <HoldButton
-          disabled={locked || (isProtected && sensors.posBaja)}
+          disabled={locked || (isProtected && (sensors.posBaja || isGrinding))}
           onPress={testElevatorDown}
           onRelease={testElevatorStop}
         >

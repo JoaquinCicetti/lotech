@@ -79,6 +79,36 @@ describe('what the interface says the machine is doing', () => {
     expect(kind()).toBe('ready')
   })
 
+  it('finds a pause and an emergency that happened before it connected', () => {
+    startAuto()
+    board.receive('PAUSE\n')
+    machine.getState().clearForConnection()
+    board.receive('STATUS\n')
+    expect(kind()).toBe('paused')
+
+    board.setFault('emergencyButton', true)
+    machine.getState().clearForConnection()
+    board.receive('STATUS\n')
+    expect(kind()).toBe('stopped')
+    board.receive('RESET\n')
+    expect(can().reset).toBe(false)
+  })
+
+  it('still understands STATUS from older firmware', () => {
+    applyMachineReport('STATUS:MODE:AUTO,STATE:PESAJE,PILLS:1')
+    expect(kind()).toBe('running')
+  })
+
+  it('returns to a paused batch after a visit to manual', () => {
+    startAuto()
+    board.receive('MODE:MANUAL\n')
+    expect(kind()).toBe('manual')
+    board.receive('MODE:AUTO\n')
+    expect(kind()).toBe('paused')
+    board.receive('RESUME\n')
+    runUntil('complete')
+  })
+
   it('puts a lost connection above everything else', () => {
     startAuto()
     const lost = snapshot({ linkLost: true, isEmergencyStopped: true })
@@ -143,6 +173,22 @@ describe('faults and alarms', () => {
     runUntil('complete')
     expect(codes()).toEqual(expect.arrayContaining(['WEIGHT_TIMEOUT', 'LOAD_CELL']))
     expect(useAlarmStore.getState().alarms.every((a) => a.severity === 'medium')).toBe(true)
+  })
+
+  it('notices that the controller restarted during a batch', () => {
+    startAuto()
+    usePillTrackingStore.getState().startNewCycle('A-2')
+    applyMachineReport('LOTECH Controller v1.0')
+    expect(codes()).toContain('CONTROLLER_RESTARTED')
+    expect(kind()).toBe('syncing')
+    expect(usePillTrackingStore.getState().completedCycles).toMatchObject([
+      { lotNumber: 'A-2', result: 'fault' },
+    ])
+  })
+
+  it('does not raise an alarm when the controller powers up with no batch', () => {
+    applyMachineReport('LOTECH Controller v1.0')
+    expect(codes()).toEqual([])
   })
 
   it('tells refused commands apart from alarms', () => {

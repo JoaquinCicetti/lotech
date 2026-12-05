@@ -95,6 +95,83 @@ describe('automatic cycle', () => {
   })
 })
 
+describe('interrupting a batch', () => {
+  const count = (text: string): number => lines.filter((line) => line === text).length
+
+  it.each(['RESET', 'STOP', 'EMERGENCY_STOP', 'CLEAR_STATE'])(
+    'starts a full new batch after a pause and %s',
+    (command) => {
+      const board = createController({ lotSize: 2 })
+      startAuto(board)
+      runUntil(board, 'TRASPASO')
+      board.advance(1500)
+      board.receive('PAUSE')
+      board.receive(command)
+      expect(board.currentState).toBe('INICIO')
+      lines = []
+      board.receive('START')
+      runUntil(board, 'RETIRO')
+      expect(count('CYCLE:NEXT_PILL')).toBe(1)
+      expect(lines).toContain('PILLS:2/2')
+    }
+  )
+
+  it.each([
+    ['while the wheel turns', 50],
+    ['while the pill settles', 800],
+  ])('drops one pill when paused %s', (_when, ms) => {
+    const board = createController({ lotSize: 1 })
+    startAuto(board)
+    runUntil(board, 'DOSIF')
+    board.advance(ms)
+    board.receive('PAUSE')
+    board.receive('RESUME')
+    runUntil(board, 'RETIRO')
+    expect(count('DOSING:COMPLETE')).toBe(1)
+    expect(lines.filter((line) => line.startsWith('DOSING:STEPS:'))).toHaveLength(1)
+  })
+
+  it('stays paused after a visit to manual, then repeats the whole stage', () => {
+    const board = createController({ lotSize: 1 })
+    startAuto(board)
+    runUntil(board, 'MOLIENDA')
+    board.advance(1000)
+    board.receive('MODE:MANUAL')
+    board.advance(60_000)
+    board.receive('MODE:AUTO')
+    board.advance(60_000)
+    expect(board.currentState).toBe('MOLIENDA')
+
+    lines = []
+    board.receive('RESUME')
+    expect(lines).toContain('GRINDER:ON')
+    board.advance(4900)
+    expect(board.currentState).toBe('MOLIENDA')
+    runUntil(board, 'RETIRO')
+  })
+
+  it('stops what was started by hand when entering auto', () => {
+    const board = createController()
+    board.receive('ELEVATOR_UP')
+    board.advance(4000)
+    board.receive('GRINDER_ON')
+    lines = []
+    board.receive('MODE:AUTO')
+    expect(lines).toContain('GRINDER:OFF')
+  })
+
+  it('stops with an error, not an extra pill, if the elevator is no longer up', () => {
+    const board = createController({ lotSize: 1 })
+    startAuto(board)
+    runUntil(board, 'PESAJE')
+    board.receive('ELEVATOR_DOWN')
+    runUntil(board, 'ERROR')
+    board.advance(50)
+    expect(lines).toContain('ERROR:ELEVADOR NO ARRIBA')
+    expect(count('DOSING:COMPLETE')).toBe(1)
+  })
+})
+
 describe('faults', () => {
   it('stops with an error when the elevator jams', () => {
     const board = createController()
@@ -136,7 +213,48 @@ describe('faults', () => {
   })
 })
 
+describe('emergency', () => {
+  it('refuses everything that moves, and a reset while the button is pressed', () => {
+    const board = createController()
+    board.setFault('emergencyButton', true)
+    for (const command of ['GRINDER_ON', 'CAP_PUSH', 'TRANSFER_OPEN', 'ELEVATOR_UP', 'RESUME']) {
+      lines = []
+      board.receive(command)
+      expect(lines).toEqual(['ERROR:EMERGENCY_ACTIVE_CANNOT_MOVE'])
+    }
+
+    board.receive('RESET')
+    expect(lines).toContain('ERROR:RESET_BLOCKED_BUTTON_PRESSED')
+    board.setFault('emergencyButton', false)
+    lines = []
+    board.receive('CAP_PUSH')
+    expect(lines).toEqual(['ERROR:EMERGENCY_ACTIVE_CANNOT_MOVE'])
+
+    board.receive('RESET')
+    board.receive('CAP_PUSH')
+    expect(lines).toContain('CAP:PUSHED')
+  })
+})
+
 describe('manual control', () => {
+  it('does not lower the elevator while the grinder runs', () => {
+    const board = createController()
+    board.receive('ELEVATOR_UP')
+    board.advance(4000)
+    board.receive('GRINDER_ON')
+    board.receive('ELEVATOR_DOWN')
+    expect(lines).toContain('ERROR:GRINDER_RUNNING_CANNOT_LOWER')
+  })
+
+  it('stops a grinder started without protections when they are turned back on', () => {
+    const board = createController()
+    board.receive('RESTRICTIONS:OFF')
+    board.receive('GRINDER_ON')
+    board.receive('RESTRICTIONS:ON')
+    board.advance(10)
+    expect(lines).toContain('ERROR:GRINDER_STOPPED_NOT_AT_TOP')
+  })
+
   it('only grinds with the elevator at the top', () => {
     const board = createController()
     board.receive('GRINDER_ON')
@@ -152,9 +270,9 @@ describe('manual control', () => {
 
   it('stops the grinder at its protection timeout', () => {
     const board = createController({ grinderMax: 2000 })
-    board.receive('RESTRICTIONS:OFF')
+    board.receive('ELEVATOR_UP')
+    board.advance(4000)
     board.receive('GRINDER_ON')
-    board.receive('RESTRICTIONS:ON')
     board.advance(2100)
     expect(lines).toContain('GRINDER:TIMEOUT_PROTECTION')
   })
