@@ -1,25 +1,32 @@
 import * as THREE from 'three'
+import { extrude, Point, rectangle, rounded } from './coverGeometry'
 
-// The control module of the cover: a bar with the screen on its left end and the emergency
-// stop on its round right end. Millimetres, seen from the front: u to the right, v up, and
-// the thickness along +X, which is towards the viewer.
+// The controls on the visor: a white plate with a small screen, the start and pause button, and
+// the emergency stop on its round end. Millimetres: x to the right, y up and z towards the viewer.
 
-const HEIGHT = 48
-const RADIUS = HEIGHT / 2
+const RADIUS = 20.5
 /** From the left end to the middle of the emergency stop */
-const LENGTH = 117
-const THICKNESS = 16
-const TILT = THREE.MathUtils.degToRad(12)
-/** The collar is 1.3 times as high as the bar, so it bulges out above and below */
-const COLLAR = RADIUS * 1.3
-const SCREEN = { left: 7, width: 72, height: 35 }
-const PIXELS = 12 // per mm
+const LENGTH = 92
+const THICKNESS = 3
+const SCREEN = { left: 13, width: 24, height: 17 }
+const BUTTON = { left: 43, size: 20 }
+const PIXELS = 24 // per mm
+const BLUE = '#1a4f92'
 
 export interface ScreenText {
   title: string
   value: string
-  note: string
 }
+
+export type CoverButton = 'run' | 'stop'
+
+/** Where to press, in the plane of the controls. Larger than what is drawn, for fingers. */
+export const BUTTON_AREAS: Record<CoverButton, { x: number; radius: number }> = {
+  run: { x: BUTTON.left + BUTTON.size / 2, radius: 13 },
+  stop: { x: LENGTH, radius: 19.5 },
+}
+export const BUTTON_HEIGHT = 10
+const TRAVEL: Record<CoverButton, number> = { run: 0.6, stop: 2.6 }
 
 export interface Controls {
   group: THREE.Group
@@ -27,180 +34,121 @@ export interface Controls {
   solids: THREE.Mesh[]
   materials: THREE.Material[]
   setScreen: (text: ScreenText) => void
+  setPressed: (button: CoverButton, isPressed: boolean) => void
+  setHovered: (button: CoverButton | null) => void
 }
 
-/** The origin is the bottom left corner of the back of the bar */
+/** The origin is the middle of the left end of the plate, on its back */
 export function createControls(): Controls {
-  const white = new THREE.MeshStandardMaterial({ color: '#ececea', roughness: 0.85 })
-  const yellow = new THREE.MeshStandardMaterial({ color: '#e8b400', roughness: 0.5 })
-  const red = new THREE.MeshPhysicalMaterial({ color: '#c01420', roughness: 0.35, clearcoat: 0.4 })
-  const bezel = new THREE.MeshStandardMaterial({ color: '#0b0f13', roughness: 0.25 })
+  const white = new THREE.MeshStandardMaterial({ color: '#f1f1ef', roughness: 0.6 })
+  const red = new THREE.MeshStandardMaterial({ color: '#c8202c', roughness: 0.45 })
+  const black = new THREE.MeshStandardMaterial({ color: '#0b0f13', roughness: 0.25 })
+  const blue = new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.5 })
 
   const group = new THREE.Group()
   group.name = 'shell_controls'
-  group.rotation.x = TILT
-
   const solids: THREE.Mesh[] = []
-  const add = (geometry: THREE.BufferGeometry, material: THREE.Material): void => {
+  const buttons = { run: new THREE.Group(), stop: new THREE.Group() }
+  group.add(buttons.run, buttons.stop)
+  const add = (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    parent: THREE.Group = group
+  ): void => {
     const mesh = new THREE.Mesh(geometry, material)
     solids.push(mesh)
-    group.add(mesh)
+    parent.add(mesh)
   }
 
-  const bevel = 2
-  add(
-    raise(lozenge(), bevel, {
-      depth: THICKNESS - bevel * 2,
-      bevelThickness: bevel,
-      bevelSize: bevel,
-      bevelOffset: -bevel,
-      bevelSegments: 5,
-    }),
-    white
-  )
-  // The back plate bends back into the pocket along the top
-  add(new THREE.BoxGeometry(8, 3, LENGTH - 16).translate(-1, HEIGHT - 1.6, -LENGTH / 2), white)
+  add(extrude(plate(), [], 0, THICKNESS, 0.8), white)
 
-  // A face that turns with the bar, at a distance from its middle line
-  const onStop = (geometry: THREE.BufferGeometry, from: number): THREE.BufferGeometry =>
-    geometry.rotateZ(-Math.PI / 2).translate(from, RADIUS, -LENGTH)
-  const turned = (profile: [radius: number, height: number][]): THREE.BufferGeometry =>
-    new THREE.LatheGeometry(
-      profile.map(([radius, height]) => new THREE.Vector2(radius, height)),
-      64
-    )
-  add(
-    onStop(
-      turned([
-        [0, -1],
-        [COLLAR - 1.5, -1],
-        [COLLAR, 0.5],
-        [COLLAR, THICKNESS - 2],
-        [COLLAR - 0.6, THICKNESS - 0.6],
-        [COLLAR - 2, THICKNESS],
-        [0, THICKNESS],
-      ]),
-      0
-    ),
-    white
-  )
-  add(
-    onStop(
-      turned([
-        [COLLAR - 3, -0.5],
-        [COLLAR - 3, 0.6],
-        [COLLAR - 3.6, 1],
-        [0, 1],
-      ]),
-      THICKNESS
-    ),
-    yellow
-  )
-  add(
-    onStop(
-      turned([
-        [12, 0],
-        [12, 4],
-        [17.5, 5],
-        [19, 7],
-        [19, 9.5],
-        [17.8, 11.5],
-        [13.8, 13],
-        [7, 13.8],
-        [0, 14],
-      ]),
-      THICKNESS + 1
-    ),
-    red
-  )
-
-  const middle = -(SCREEN.left + SCREEN.width / 2)
-  add(
-    raise(
-      rounded(SCREEN.left - 2, RADIUS - SCREEN.height / 2 - 2, SCREEN.width + 4, SCREEN.height + 4),
-      THICKNESS - 0.5,
-      { depth: 1, bevelEnabled: false }
-    ),
-    bezel
-  )
+  const { left, width, height } = SCREEN
+  const frame = rectangle(left - 1, -height / 2 - 1, left + width + 1, height / 2 + 1)
+  add(extrude(rounded(frame, 1), [], THICKNESS - 0.5, THICKNESS + 0.3), black)
   const canvas = document.createElement('canvas')
-  canvas.width = SCREEN.width * PIXELS
-  canvas.height = SCREEN.height * PIXELS
+  canvas.width = width * PIXELS
+  canvas.height = height * PIXELS
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
   const lit = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false })
+  add(new THREE.PlaneGeometry(width, height).translate(left + width / 2, 0, THICKNESS + 0.6), lit)
+
+  const half = BUTTON.size / 2
+  const middle = BUTTON.left + half
+  const square = (size: number): Point[] =>
+    rounded(rectangle(middle - size, -size, middle + size, size), 4)
+  const mark = (points: Point[]): void =>
+    add(extrude(points, [], THICKNESS, THICKNESS + 0.9), blue, buttons.run)
   add(
-    new THREE.PlaneGeometry(SCREEN.width, SCREEN.height)
-      .rotateY(Math.PI / 2)
-      .translate(THICKNESS + 0.8, RADIUS, middle),
-    lit
+    extrude(square(half), [square(half - 1.4)], THICKNESS - 0.5, THICKNESS + 0.9),
+    blue,
+    buttons.run
   )
+  mark([
+    [middle - 6, -5],
+    [middle + 0.5, 0],
+    [middle - 6, 5],
+  ])
+  mark(rectangle(middle + 2, -5, middle + 3.4, 5))
+  mark(rectangle(middle + 5, -5, middle + 6.4, 5))
+
+  // A red ring and a red middle, with white between them
+  const disc = (radius: number, from: number, to: number): THREE.BufferGeometry =>
+    new THREE.CylinderGeometry(radius - 0.4, radius, to - from, 56)
+      .rotateX(Math.PI / 2)
+      .translate(LENGTH, 0, (from + to) / 2)
+  add(disc(17, THICKNESS - 0.5, THICKNESS + 4), red, buttons.stop)
+  add(disc(14.6, THICKNESS + 3, THICKNESS + 4.4), white, buttons.stop)
+  add(disc(8, THICKNESS + 4, THICKNESS + 5.2), red, buttons.stop)
 
   return {
     group,
     solids,
-    materials: [white, yellow, red, bezel, lit],
+    materials: [white, red, black, blue, lit],
     setScreen(text) {
       drawScreen(canvas, text)
       texture.needsUpdate = true
     },
+    setPressed(button, isPressed) {
+      buttons[button].position.z = isPressed ? -TRAVEL[button] : 0
+    },
+    setHovered(button) {
+      blue.emissive.set(button === 'run' ? '#1f7fd0' : '#000000')
+      red.emissive.set(button === 'stop' ? '#7a0d14' : '#000000')
+    },
   }
-}
-
-/** Extrudes a shape drawn in u and v towards the viewer */
-function raise(
-  shape: THREE.Shape,
-  from: number,
-  options: THREE.ExtrudeGeometryOptions
-): THREE.BufferGeometry {
-  return new THREE.ExtrudeGeometry(shape, { curveSegments: 32, ...options })
-    .rotateY(Math.PI / 2)
-    .translate(from, 0, 0)
 }
 
 /** Almost square on the left, half a circle around the emergency stop on the right */
-function lozenge(): THREE.Shape {
-  const corner = 5
+function plate(): Point[] {
+  const corner = 4
   return new THREE.Shape()
-    .moveTo(corner, 0)
-    .lineTo(LENGTH, 0)
-    .absarc(LENGTH, RADIUS, RADIUS, -Math.PI / 2, Math.PI / 2, false)
-    .lineTo(corner, HEIGHT)
-    .quadraticCurveTo(0, HEIGHT, 0, HEIGHT - corner)
-    .lineTo(0, corner)
-    .quadraticCurveTo(0, 0, corner, 0)
+    .moveTo(corner, -RADIUS)
+    .lineTo(LENGTH, -RADIUS)
+    .absarc(LENGTH, 0, RADIUS, -Math.PI / 2, Math.PI / 2, false)
+    .lineTo(corner, RADIUS)
+    .quadraticCurveTo(0, RADIUS, 0, RADIUS - corner)
+    .lineTo(0, corner - RADIUS)
+    .quadraticCurveTo(0, -RADIUS, corner, -RADIUS)
+    .getPoints(24)
+    .slice(0, -1)
+    .map(({ x, y }): Point => [x, y])
 }
 
-function rounded(u: number, v: number, width: number, height: number): THREE.Shape {
-  const r = 2.5
-  return new THREE.Shape()
-    .moveTo(u + r, v)
-    .lineTo(u + width - r, v)
-    .quadraticCurveTo(u + width, v, u + width, v + r)
-    .lineTo(u + width, v + height - r)
-    .quadraticCurveTo(u + width, v + height, u + width - r, v + height)
-    .lineTo(u + r, v + height)
-    .quadraticCurveTo(u, v + height, u, v + height - r)
-    .lineTo(u, v + r)
-    .quadraticCurveTo(u, v, u + r, v)
-}
-
-function drawScreen(canvas: HTMLCanvasElement, { title, value, note }: ScreenText): void {
+function drawScreen(canvas: HTMLCanvasElement, { title, value }: ScreenText): void {
   const context = canvas.getContext('2d')!
   const { width, height } = canvas
-  const margin = width * 0.06
+  context.fillStyle = '#05090d'
+  context.fillRect(0, 0, width, height)
+  context.textAlign = 'center'
   const write = (text: string, y: number, size: number, weight: number, color: string): void => {
     context.font = `${weight} ${size}px system-ui, sans-serif`
-    const room = width - margin * 2
-    const fitted = Math.min(size, (size * room) / context.measureText(text).width)
+    const fitted = Math.min(size, (size * width * 0.9) / context.measureText(text).width)
     context.font = `${weight} ${fitted}px system-ui, sans-serif`
     context.fillStyle = color
-    context.fillText(text, margin, y)
+    context.fillText(text, width / 2, y)
   }
-  context.fillStyle = '#071a28'
-  context.fillRect(0, 0, width, height)
-  write(title, height * 0.27, height * 0.2, 600, '#7fd0f5')
-  write(value, height * 0.68, height * 0.4, 700, '#ffffff')
-  write(note, height * 0.9, height * 0.15, 500, '#a9c3d2')
+  write(title, height * 0.3, height * 0.24, 600, '#7fd0f5')
+  write(value, height * 0.82, height * 0.5, 700, '#ffffff')
 }
