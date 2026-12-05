@@ -39,6 +39,7 @@ void Elevator::moveUp() {
   if (!movingUp) {
     movingUp = true;
     movingDown = false;
+    if (!proxSensor.isAvailable()) atBottom = false;  // Nothing else would notice it left
     motor.setSpeed((float)elevator_speed);
     moveStartTime = millis();
     Serial.print(F("ELEVATOR:UP - SPEED:"));
@@ -51,6 +52,7 @@ void Elevator::moveDown() {
   if (!movingDown) {
     movingUp = false;
     movingDown = true;
+    if (!proxSensor.isAvailable()) atTop = false;  // Nothing else would notice it left
     motor.setSpeed(-(float)elevator_speed);
     moveStartTime = millis();
     Serial.print(F("ELEVATOR:DOWN - SPEED:"));
@@ -500,6 +502,13 @@ void LoadCell::run() {
   if (tareInProgress) {
     unsigned long elapsed = millis() - tareStartTime;
 
+    // scale.tare() blocks for about a second, and the emergency button with it
+    if (grinder.isRunning() || transferSolenoid.isActive() || capSolenoid.isActive()) {
+      Serial.println(F("ERROR:TARE_BLOCKED_PARTS_ON"));
+      tareInProgress = false;
+      return;
+    }
+
     // Safety timeout to prevent hanging
     if (elapsed > TARE_TIMEOUT) {
       Serial.println(F("LOADCELL:TARE_TIMEOUT"));
@@ -507,9 +516,8 @@ void LoadCell::run() {
       return;
     }
 
-    // COMPLETELY NON-BLOCKING tare - just do one quick tare and clear state
     if (scale.is_ready()) {
-      // Do a simple tare (no averaging to avoid blocking)
+      // Averages 10 samples. Waits forever if the HX711 stops answering halfway.
       scale.tare();
 
       // Clear weight buffer and reset state IMMEDIATELY
@@ -756,15 +764,16 @@ uint16_t ProximitySensor::read() {
 
     // Check if we got a valid reading (not out of range)
     if (distance > 0 && distance < 8191) {  // 8191 is max valid range for VL53L0X
-      // Simple filter - just use last 3 readings average for speed
-      static uint16_t last3[3] = {0, 0, 0};
+      // Median of the last 3, so that one bad reading cannot stop the grinder or end a batch
+      static uint16_t last3[3] = {NO_DISTANCE, NO_DISTANCE, NO_DISTANCE};
       static uint8_t idx = 0;
 
       last3[idx] = distance;
       idx = (idx + 1) % 3;
 
-      // Average of last 3
-      lastDistance = (last3[0] + last3[1] + last3[2]) / 3;
+      uint16_t low = min(last3[0], last3[1]);
+      uint16_t high = max(last3[0], last3[1]);
+      lastDistance = max(low, min(high, last3[2]));
     }
   }
 

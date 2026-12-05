@@ -574,6 +574,8 @@ void StateMachine::resume() {
   stateJustChanged = false;  // The entry actions run here, not again in the main loop
   sendExpectedDelay();
 
+  elevator.updatePosition();  // Not updated while paused
+
   if (currentState == ESTADO2_DOSIFICACION && doseStepsLeft >= 0) {
     // Dosing again would drop a second pill, so only finish the turn
     dosingWheel.finishDose(doseStepsLeft);

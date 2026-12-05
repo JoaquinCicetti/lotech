@@ -300,7 +300,7 @@ void CommandProcessor::processCommand(const char* command) {
       return;
     }
     // CRITICAL SAFETY: Grinder can ONLY run when elevator is at TOP position
-    if (elevator.isAtTop()) {
+    if (elevator.isAtTop() && !elevator.movingDown) {
       grinder.start();
       Serial.println(F("GRINDER:ON"));
       Serial.print(F("RELAY_PIN:"));
@@ -333,7 +333,7 @@ void CommandProcessor::processCommand(const char* command) {
       Serial.println(F("ERROR:RELAY_TEST_REQUIRES_MANUAL"));
       return;
     }
-    if (!elevator.isAtTop() && ManualMode::hasPhysicalRestrictions()) {
+    if ((!elevator.isAtTop() || elevator.movingDown) && ManualMode::hasPhysicalRestrictions()) {
       Serial.println(F("GRINDER:BLOCKED_NOT_AT_TOP"));
       return;
     }

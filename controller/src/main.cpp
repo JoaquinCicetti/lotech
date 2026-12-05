@@ -134,7 +134,7 @@ void loop() {
     // CRITICAL: Emergency button MUST always work and stop everything!
     bool emergencyPressed = !digitalRead(STOP_BUTTON_PIN);  // Active low with pull-up
 
-    if (emergencyPressed && !lastEmergencyState) {
+    if (emergencyPressed && (!lastEmergencyState || !isEmergencyActive)) {
       // Emergency button just pressed - STOP AND BLOCK EVERYTHING
       Serial.println(F("EMERGENCY:BUTTON_PRESSED"));
       isEmergencyActive = true;  // BLOCK ALL OPERATIONS

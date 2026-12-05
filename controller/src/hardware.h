@@ -171,6 +171,7 @@ private:
   Adafruit_VL53L0X lox;
   uint16_t lastDistance;   // Distance in mm
   bool available;
+  static const uint16_t NO_DISTANCE = 8190;  // Far away, so never taken for "at the top"
   static const uint8_t CHANGE_THRESHOLD = 5;  // Only report if distance changes by 5+ mm
 
   // Moving average filter for stability
@@ -180,7 +181,7 @@ private:
   bool filterInitialized;
 
 public:
-  ProximitySensor() : lastDistance(0), available(false), filterIndex(0), filterInitialized(false) {
+  ProximitySensor() : lastDistance(NO_DISTANCE), available(false), filterIndex(0), filterInitialized(false) {
     memset(filterBuffer, 0, sizeof(filterBuffer));
   }
   bool init();
