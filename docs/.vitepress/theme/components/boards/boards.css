@@ -1,0 +1,718 @@
+/* Styles for the board drawings and the wiring diagram. Everything is prefixed lw- (Lotech
+   wiring). Colours that mean something (subsystems, mains) are set here once, for light and
+   dark mode; boards keep their real colours in both. */
+
+.lw-root {
+  --lw-motion: #1d5fd1;
+  --lw-weighing: #b45309;
+  --lw-sensing: #047857;
+  --lw-power: #c81e1e;
+  --lw-ui: #7c3aed;
+  --lw-mains: #b91c1c;
+  --lw-ink: var(--vp-c-text-1);
+  --lw-ink-2: var(--vp-c-text-2);
+  --lw-line: var(--vp-c-text-3);
+  --lw-bg: var(--vp-c-bg);
+  --lw-soft: var(--vp-c-bg-soft);
+  margin: 20px 0;
+  position: relative;
+  outline: none;
+}
+
+.dark .lw-root {
+  --lw-motion: #6aa6ff;
+  --lw-weighing: #f59e4b;
+  --lw-sensing: #34d399;
+  --lw-power: #f87171;
+  --lw-ui: #b79cff;
+  --lw-mains: #f87171;
+}
+
+.lw-s-motion { --lw-c: var(--lw-motion); }
+.lw-s-weighing { --lw-c: var(--lw-weighing); }
+.lw-s-sensing { --lw-c: var(--lw-sensing); }
+.lw-s-power { --lw-c: var(--lw-power); }
+.lw-s-ui { --lw-c: var(--lw-ui); }
+
+/* ----------------------------------------------------------------- toolbar */
+
+.lw-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.lw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lw-chip,
+.lw-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--vp-c-text-2);
+  background: var(--vp-c-bg);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.lw-chip-swatch {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--lw-c);
+  opacity: 0.35;
+}
+
+.lw-chip.is-on {
+  color: var(--vp-c-text-1);
+  border-color: var(--lw-c);
+  background: color-mix(in srgb, var(--lw-c) 10%, var(--vp-c-bg));
+}
+
+.lw-chip.is-on .lw-chip-swatch {
+  opacity: 1;
+}
+
+.lw-chip:not(.is-on) {
+  text-decoration: line-through;
+}
+
+.lw-expand:hover,
+.lw-chip:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.lw-root :focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ canvas */
+
+.lw-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  -webkit-overflow-scrolling: touch;
+}
+
+.lw-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--vp-font-family-base);
+  user-select: none;
+}
+
+.lw-root.is-overview:not(.is-expanded) .lw-svg {
+  min-width: 860px;
+}
+
+/* The wiring page drops the outline column so the drawings can be wide; text keeps a
+   readable measure. */
+.lw-wiring-page .vp-doc > div > :is(p, ul, ol, h1, h2, h3, .custom-block) {
+  max-width: 820px;
+}
+
+.is-focus .lw-svg {
+  margin: 0 auto;
+}
+
+.lw-swipe {
+  display: none;
+  margin: 0 0 6px !important;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+@media (max-width: 900px) {
+  .lw-swipe {
+    display: block;
+  }
+}
+
+.lw-svg g[tabindex]:focus {
+  outline: none;
+}
+
+.lw-svg g[tabindex]:focus-visible .lw-wire-gap,
+.lw-svg g[tabindex]:focus-visible .lw-part-focus,
+.lw-svg g[tabindex]:focus-visible .lw-hit-box {
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 3;
+  stroke-dasharray: 4 3;
+}
+
+.lw-root.is-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  margin: 0;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  background: var(--vp-c-bg);
+  overflow: auto;
+}
+
+.lw-root.is-expanded .lw-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.lw-root.is-expanded .lw-svg {
+  height: 100%;
+  max-height: calc(100vh - 210px);
+}
+
+html.lw-no-scroll {
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------- parts */
+
+.lw-part {
+  transition: opacity 0.2s;
+}
+
+.lw-part.is-dim {
+  opacity: 0.28;
+}
+
+.lw-part-hit {
+  cursor: pointer;
+}
+
+.lw-part-focus {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.lw-part.is-active > .lw-part-hit .lw-part-focus {
+  stroke: var(--vp-c-brand-1);
+  stroke-width: 2;
+  fill: color-mix(in srgb, var(--vp-c-brand-1) 6%, transparent);
+}
+
+.lw-kind-mega.is-active > .lw-part-hit .lw-part-focus {
+  stroke: transparent;
+  fill: transparent;
+}
+
+.lw-unsure-outline {
+  fill: none;
+  stroke: var(--lw-ink-2);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+
+.lw-caption {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--lw-ink);
+  paint-order: stroke;
+  stroke: var(--lw-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.lw-caption-sub {
+  font-size: 10.5px;
+  font-weight: 400;
+  fill: var(--lw-ink-2);
+}
+
+.lw-caption.is-inside {
+  font-size: 10.5px;
+  stroke: none;
+}
+
+.lw-pin {
+  fill: #c9a227;
+  stroke: #6b5512;
+  stroke-width: 0.8;
+}
+
+.lw-part-pin.is-used .lw-pin,
+.lw-mega-pin.is-used .lw-pin {
+  fill: var(--lw-c);
+  stroke: var(--lw-bg);
+  stroke-width: 1.2;
+  cursor: pointer;
+}
+
+.lw-part-pin.is-active .lw-pin,
+.lw-mega-pin.is-active .lw-pin {
+  stroke: var(--lw-ink);
+  stroke-width: 2;
+}
+
+.lw-mega-pin.is-reserved .lw-pin {
+  fill: var(--lw-bg);
+  stroke: var(--lw-c);
+  stroke-dasharray: 2 1.5;
+}
+
+.lw-pin-idle {
+  fill: #8f8f8f;
+}
+
+.lw-pin-label {
+  font-size: 7px;
+  font-weight: 600;
+  fill: #fff;
+  pointer-events: none;
+}
+
+.lw-kind-stepper .lw-pin-label,
+.lw-kind-grinder .lw-pin-label,
+.lw-kind-mains .lw-pin-label,
+.lw-kind-mosfet .lw-pin-label,
+.lw-kind-psu .lw-pin-label {
+  fill: var(--lw-ink);
+}
+
+.lw-kind-stepper .lw-pin-label {
+  fill: #fff;
+}
+
+/* ------------------------------------------------------------ board colours */
+
+.lw-mega-pcb { fill: #0b7a83; stroke: #075a61; stroke-width: 1.5; }
+.lw-mega-edge { fill: none; stroke: #2ea5ad; stroke-width: 0.8; opacity: 0.6; }
+.lw-hole { fill: var(--lw-bg); stroke: #c0c0c0; stroke-width: 1.2; }
+.lw-metal { fill: #c9ced3; stroke: #8b939b; stroke-width: 1; }
+.lw-metal-dark { fill: #7b848c; }
+.lw-black { fill: #1d1f22; }
+.lw-black-2 { fill: #34373b; }
+.lw-reset { fill: #e8e8e8; stroke: #9a9a9a; }
+.lw-header { fill: #18191b; }
+.lw-silk { fill: #f3f7f7; font-size: 9px; font-weight: 600; }
+.lw-tiny { font-size: 7px; }
+.lw-chip-text { fill: #b9c1c7; font-size: 9px; font-weight: 600; letter-spacing: 0.3px; }
+.lw-brand { fill: #f3f7f7; font-size: 15px; font-weight: 800; letter-spacing: 1px; }
+.lw-brand-sub { fill: #f3f7f7; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.lw-mega-label { font-size: 6.4px; fill: #eaf6f6; font-weight: 600; pointer-events: none; }
+.lw-mega-pin.is-used .lw-mega-label { fill: #fff; font-weight: 800; font-size: 7px; }
+
+.lw-pcb-purple { fill: #34306e; stroke: #221f4d; }
+.lw-pot { fill: #e9eef3; stroke: #6c7a89; }
+.lw-pot-slot { stroke: #6c7a89; stroke-width: 2.4; }
+.lw-pcb-green { fill: #1f7a3c; stroke: #145228; }
+.lw-chip-legs path { stroke: #b8bec4; stroke-width: 1.6; }
+.lw-smd { fill: #c58a4a; }
+.lw-pcb-violet { fill: #5a2f86; stroke: #3d1f5c; }
+.lw-lens { fill: #4c5058; stroke: #8a909a; }
+.lw-pcb-blue { fill: #1f4f9c; stroke: #143672; }
+.lw-terminal { fill: #2f8fd8; stroke: #1b5f95; }
+.lw-screw { fill: #d9dde1; stroke: #7d868f; }
+.lw-screw-slot { stroke: #5b636b; stroke-width: 1.4; }
+.lw-relay-can { fill: #2f74d8; stroke: #1d4f9b; }
+.lw-relay-text { fill: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.lw-led-red { fill: #ef4444; }
+.lw-isolation { stroke: #fff; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
+.lw-screen { fill: #05070a; }
+.lw-screen-ink rect { fill: #7dd3fc; }
+.lw-screen-ink .lw-screen-bar { fill: none; stroke: #7dd3fc; stroke-width: 1.2; }
+
+/* ------------------------------------------------------------------ symbols */
+
+.lw-sym-fill { fill: var(--lw-soft); stroke: var(--lw-ink-2); stroke-width: 1.4; }
+.lw-sym-line { fill: none; stroke: var(--lw-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lw-sym-solid { fill: var(--lw-ink); stroke: none; }
+.lw-sym-text { fill: var(--lw-ink); font-size: 11px; font-weight: 600; }
+.lw-sym-big { fill: var(--lw-ink); font-size: 26px; font-weight: 700; dominant-baseline: central; }
+.lw-sym-white { fill: var(--lw-bg); }
+.lw-metal-body { fill: #3f454c; stroke: #23272b; stroke-width: 1.2; }
+.lw-shaft { fill: #c9ced3; stroke: #7b848c; }
+.lw-coil { stroke: #b87333; stroke-width: 2.4; }
+.lw-diode { fill: none; stroke: var(--lw-ink-2); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.lw-mains-fill { stroke: var(--lw-mains); stroke-width: 1.8; }
+.lw-cell-wire { stroke-width: 3; }
+.dark .lw-cell-black { stroke: #555; }
+.lw-cell-white { stroke: #d8d8d8; }
+.lw-alu { fill: #c6ccd2; stroke: #858d95; }
+.lw-alu-hole { fill: var(--lw-bg); stroke: #858d95; }
+.lw-gauge { fill: #d4a017; }
+.lw-estop-base { fill: #f2c200; stroke: #a98700; stroke-width: 1.4; }
+.lw-estop-cap { fill: #d3201f; stroke: #8e1312; stroke-width: 1.4; }
+.lw-estop-cap-2 { fill: #e8413f; }
+.lw-start-cap { fill: #1e9e4a; stroke: #126e32; stroke-width: 1.4; }
+.lw-start-cap-2 { fill: #2fb75c; }
+.lw-cap-text { fill: #fff; font-size: 13px; font-weight: 800; }
+.lw-ghost { stroke-dasharray: 5 4; fill: transparent; }
+.lw-strip { fill: #f4f4f4; stroke: #9aa1a8; }
+.dark .lw-strip { fill: #2a2d31; stroke: #6b737b; }
+.lw-led-pkg { fill: #fff; stroke: #b9c0c6; }
+.lw-led { stroke: none; }
+.lw-led-0 { fill: #ff5a5a; }
+.lw-led-1 { fill: #48d16f; }
+.lw-led-2 { fill: #4f8dff; }
+.lw-strip-text { fill: var(--lw-ink); font-size: 11px; font-weight: 700; }
+.lw-pc-screen { fill: color-mix(in srgb, var(--vp-c-brand-1) 18%, var(--lw-bg)); }
+.lw-psu { fill: #b9c0c7; stroke: #6f7882; stroke-width: 1.4; }
+.dark .lw-psu { fill: #5c646d; stroke: #9aa3ac; }
+.lw-psu-vents path { stroke: #6f7882; stroke-width: 3; stroke-linecap: round; }
+.lw-kind-psu .lw-sym-text { fill: #1d1f22; }
+.dark .lw-kind-psu .lw-sym-text { fill: #fff; }
+.lw-inductor { fill: #2b2b2b; stroke: #b87333; stroke-width: 3; }
+.lw-pot-box { fill: #3b82f6; stroke: #1e3a8a; }
+
+/* -------------------------------------------------------------------- mains */
+
+.lw-hatch-bg { fill: color-mix(in srgb, var(--lw-mains) 5%, var(--lw-bg)); }
+.lw-hatch-line { stroke: color-mix(in srgb, var(--lw-mains) 22%, transparent); stroke-width: 2; }
+.lw-mains-poly { stroke: var(--lw-mains); stroke-width: 2; stroke-dasharray: 10 5; }
+.lw-mains-title { fill: var(--lw-mains); font-size: 13px; font-weight: 800; letter-spacing: 0.6px; dominant-baseline: central; }
+.lw-mains-note { fill: var(--lw-mains); font-size: 11px; font-weight: 600; }
+.lw-warn-tri { fill: #f2c200; stroke: #1d1f22; stroke-width: 1.2; stroke-linejoin: round; }
+.lw-warn-mark { fill: #1d1f22; font-size: 10px; font-weight: 900; }
+
+/* -------------------------------------------------------------------- wires */
+
+.lw-wire {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.lw-wire-gap {
+  fill: none;
+  stroke: var(--lw-bg);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.lw-wire-line {
+  fill: none;
+  stroke: var(--lw-c);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke-width 0.15s;
+}
+
+.lw-wire.is-unsure .lw-wire-line {
+  stroke-dasharray: 6 4;
+  stroke-linecap: butt;
+}
+
+.lw-wire.is-mains .lw-wire-line {
+  stroke: var(--lw-mains);
+  stroke-width: 3.2;
+}
+
+.lw-wire-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+}
+
+.lw-wire-dot {
+  fill: var(--lw-c);
+}
+
+.lw-wire.is-mains .lw-wire-dot {
+  fill: var(--lw-mains);
+}
+
+.lw-wire.is-active .lw-wire-line {
+  stroke-width: 4;
+}
+
+.lw-wire.is-dim,
+.lw-flag.is-dim,
+.lw-stub.is-dim,
+.lw-inline.is-dim {
+  opacity: 0.18;
+}
+
+.lw-wire.is-filtered,
+.lw-flag.is-filtered,
+.lw-stub.is-filtered,
+.lw-inline.is-filtered {
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+.lw-resistor {
+  fill: var(--lw-bg);
+  stroke: var(--lw-c);
+  stroke-width: 1.8;
+}
+
+.lw-inline-label {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--lw-ink);
+}
+
+.lw-flag {
+  cursor: pointer;
+  color: var(--lw-ink-2);
+}
+
+.lw-flag-stem,
+.lw-flag-gnd,
+.lw-flag-bar {
+  fill: none;
+  stroke: var(--lw-ink-2);
+  stroke-width: 1.5;
+}
+
+.lw-flag-bar {
+  stroke-width: 2.2;
+}
+
+.lw-flag-12v .lw-flag-stem,
+.lw-flag-12v .lw-flag-bar {
+  stroke: var(--lw-power);
+}
+
+.lw-flag-5v .lw-flag-stem,
+.lw-flag-5v .lw-flag-bar {
+  stroke: #d97706;
+}
+
+.lw-flag.is-unsure .lw-flag-stem {
+  stroke-dasharray: 2 2;
+}
+
+.lw-flag-text {
+  font-size: 8.5px;
+  font-weight: 700;
+  fill: var(--lw-ink-2);
+}
+
+.lw-flag.is-active :is(.lw-flag-stem, .lw-flag-gnd, .lw-flag-bar) {
+  stroke-width: 3;
+  stroke: var(--lw-ink);
+}
+
+.lw-hit-box {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.lw-stub {
+  cursor: pointer;
+}
+
+.lw-stub-line {
+  stroke: var(--lw-c);
+  stroke-width: 1.8;
+  stroke-dasharray: 3 2.5;
+}
+
+.lw-stub-text {
+  font-size: 7.5px;
+  font-weight: 700;
+  fill: var(--lw-ink-2);
+}
+
+.lw-wire-tag {
+  pointer-events: none;
+}
+
+.lw-wire-tag rect {
+  fill: var(--lw-c);
+  stroke: var(--lw-bg);
+  stroke-width: 1.5;
+}
+
+.lw-wire-tag text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #fff;
+  font-family: var(--vp-font-family-mono);
+}
+
+.dark .lw-wire-tag text {
+  fill: #111;
+}
+
+/* -------------------------------------------------------------------- panel */
+
+.lw-panel {
+  margin-top: 10px;
+  padding: 12px 16px;
+  min-height: 92px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lw-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lw-panel-title {
+  font-size: 16px;
+  font-family: var(--vp-font-family-mono);
+}
+
+.lw-panel-model {
+  color: var(--vp-c-text-2);
+}
+
+.lw-badge {
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lw-c);
+  border: 1px solid var(--lw-c);
+  background: color-mix(in srgb, var(--lw-c) 10%, transparent);
+}
+
+.lw-source {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px dashed var(--vp-c-text-3);
+  color: var(--vp-c-text-2);
+}
+
+.lw-source.is-code {
+  border-style: solid;
+  border-color: var(--vp-c-green-2, #18794e);
+  color: var(--vp-c-green-1, #18794e);
+}
+
+.lw-source.is-tbc,
+.lw-source.is-docs {
+  border-color: var(--vp-c-warning-2, #b45309);
+  color: var(--vp-c-warning-1, #b45309);
+}
+
+.lw-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 14px;
+  margin: 0;
+}
+
+.lw-dl dt {
+  color: var(--vp-c-text-2);
+  font-weight: 500;
+}
+
+.lw-dl dd {
+  margin: 0;
+}
+
+.lw-panel-text {
+  margin: 4px 0 !important;
+}
+
+.lw-muted {
+  color: var(--vp-c-text-2);
+}
+
+.lw-link {
+  color: var(--vp-c-brand-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lw-link:hover {
+  text-decoration: underline;
+}
+
+.lw-panel-hint {
+  margin: 0 !important;
+  color: var(--vp-c-text-2);
+}
+
+/* ------------------------------------------------------------------- legend */
+
+.lw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+}
+
+.lw-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lw-legend-solid,
+.lw-legend-dashed {
+  stroke: var(--vp-c-text-1);
+  stroke-width: 2.2;
+}
+
+.lw-legend-dashed {
+  stroke-dasharray: 6 4;
+}
+
+.lw-legend-gnd {
+  fill: none;
+  stroke: var(--vp-c-text-2);
+  stroke-width: 1.5;
+}
+
+.lw-legend-mains {
+  stroke: var(--lw-mains);
+  stroke-dasharray: 4 2;
+}
+
+@media (max-width: 640px) {
+  .lw-dl {
+    grid-template-columns: 1fr;
+  }
+
+  .lw-dl dt {
+    margin-top: 4px;
+  }
+
+  .lw-source {
+    margin-left: 0;
+  }
+}
+
+/* Pin numbers redrawn on top of the wires at the Arduino's outer column */
+.lw-outer-label {
+  pointer-events: none;
+}
+
+.lw-outer-label rect {
+  fill: #0b7a83;
+  stroke: #075a61;
+  stroke-width: 0.6;
+}
+
+.lw-outer-label text {
+  font-size: 7px;
+  font-weight: 800;
+  fill: #fff;
+}
+
+.lw-outer-label.is-lit rect {
+  fill: #075a61;
+}
