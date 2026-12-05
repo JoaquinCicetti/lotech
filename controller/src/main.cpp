@@ -140,12 +140,7 @@ void loop() {
       Serial.println(F("EMERGENCY:BUTTON_PRESSED"));
       isEmergencyActive = true;  // BLOCK ALL OPERATIONS
 
-      // Stop all hardware immediately
-      elevator.stop();
-      dosingWheel.stop();
-      grinder.stop();
-      transferSolenoid.deactivate();
-      capSolenoid.deactivate();
+      stopAllHardware();
 
       // In auto mode, pause the state machine
       if (ManualMode::isAuto()) {
@@ -183,9 +178,6 @@ void loop() {
     // Manual mode - run hardware directly
     elevator.run();
     dosingWheel.run();
-    transferSolenoid.run();
-    capSolenoid.run();
-    grinder.run();
   }
   else if (ManualMode::isAuto() && !isEmergencyActive) {
     // Auto mode - run state machine
@@ -202,11 +194,13 @@ void loop() {
       // Only run hardware when NOT paused
       elevator.run();
       dosingWheel.run();
-      transferSolenoid.run();
-      capSolenoid.run();
-      grinder.run();
     }
   }
+
+  // Running-time limits apply in every mode, also while paused or in an emergency
+  transferSolenoid.run();
+  capSolenoid.run();
+  grinder.run();
 
   // ========== LOAD CELL OPERATIONS (non-blocking tare) ==========
   loadCell.run();

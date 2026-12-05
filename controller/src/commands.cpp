@@ -10,6 +10,18 @@ extern bool isEmergencyActive;
 
 CommandProcessor commands;
 
+// Commands that move or power something. Refused until RESET clears an emergency.
+static bool energizesHardware(const char* command) {
+  static const char* const COMMANDS[] = {
+    "DOSING_FWD", "DOSING_BWD", "DISPENSE_ONE", "ELEVATOR_UP", "ELEVATOR_DOWN", "HOME",
+    "GRINDER_ON", "RELAY_TEST", "TRANSFER_OPEN", "CAP_PUSH", "RESUME"
+  };
+  for (const char* candidate : COMMANDS) {
+    if (strcmp(command, candidate) == 0) return true;
+  }
+  return strncmp(command, "DOSING_STEPS:", 13) == 0;
+}
+
 void CommandProcessor::processSerialInput() {
   // Process entire command line or buffer limit
   while (Serial.available() > 0) {
@@ -70,6 +82,11 @@ void CommandProcessor::processCommand(const char* command) {
     Serial.println(command);
   }
   #endif
+
+  if (isEmergencyActive && energizesHardware(command)) {
+    Serial.println(F("ERROR:EMERGENCY_ACTIVE_CANNOT_MOVE"));
+    return;
+  }
 
   // ========================================
   // SETTINGS - ALWAYS WORK REGARDLESS OF MODE
@@ -160,9 +177,9 @@ void CommandProcessor::processCommand(const char* command) {
   // ========================================
   else if (strcmp(command, "CLEAR_STATE") == 0) {
     StatePersistence::clearState();
-    stateMachine.resetPillCount();
-    stateMachine.changeState(ESTADO0_INICIO);
+    stateMachine.abort();
     Serial.println(F("STATE:CLEARED"));
+    Serial.println(F("PILLS:0/0"));
     return;
   }
   else if (strcmp(command, "RECOVER_STATE") == 0) {
@@ -178,23 +195,7 @@ void CommandProcessor::processCommand(const char* command) {
   // EMERGENCY STOP - ALWAYS WORKS
   // ========================================
   else if (strcmp(command, "EMERGENCY_STOP") == 0) {
-    // Stop all hardware
-    elevator.stop();
-    dosingWheel.stop();
-    grinder.stop();
-    transferSolenoid.deactivate();
-    capSolenoid.deactivate();
-
-    // Clear all button states to prevent immediate restart
-    inputs.clearButtons();
-    inputs.simulateStart(false);
-    inputs.simulateReset(false);
-
-    // Reset pill counter on emergency
-    stateMachine.resetPillCount();
-
-    // Reset to initial state
-    stateMachine.changeState(ESTADO0_INICIO);
+    stateMachine.abort();
     Serial.println(F("EMERGENCY:STOPPED"));
     Serial.println(F("PILLS:0/0"));
     return;
@@ -423,14 +424,9 @@ void CommandProcessor::processCommand(const char* command) {
   }
   else if (strcmp(command, "STOP") == 0) {
     if (ManualMode::isAuto()) {
-      stateMachine.changeState(ESTADO0_INICIO);
-      elevator.stop();
-      dosingWheel.stop();
-      grinder.stop();
-      transferSolenoid.deactivate();
-      capSolenoid.deactivate();
-      inputs.clearButtons();
+      stateMachine.abort();
       Serial.println(F("AUTO:STOPPED"));
+      Serial.println(F("PILLS:0/0"));
     } else {
       Serial.println(F("ERROR:STOP_REQUIRES_AUTO"));
     }
@@ -457,57 +453,26 @@ void CommandProcessor::processCommand(const char* command) {
 
   // RESET command - clears errors and resets state
   else if (strcmp(command, "RESET") == 0) {
-    // CRITICAL: Clear emergency state to allow operations again
+    // The emergency lasts at least as long as the button is pressed
+    if (digitalRead(STOP_BUTTON_PIN) == LOW) {
+      stopAllHardware();
+      Serial.println(F("ERROR:RESET_BLOCKED_BUTTON_PRESSED"));
+      return;
+    }
     isEmergencyActive = false;
 
-    // Stop all motors and actuators
-    elevator.stop();
-    dosingWheel.stop();
-    grinder.stop();
-    transferSolenoid.deactivate();
-    capSolenoid.deactivate();
-
-    // Clear button states
-    inputs.clearButtons();
-    inputs.simulateStart(false);
-    inputs.simulateReset(false);
-
-    // Reset pill counter
-    stateMachine.resetPillCount();
+    stateMachine.abort();
 
     // Reset elevator position to bottom (safe assumption)
     elevator.atTop = false;
     elevator.atBottom = true;
 
-    // Clear error message
-    stateMachine.setErrorMessage(nullptr);
-
     // Clear EEPROM state
     StatePersistence::clearState();
-
-    // Go back to initial state
-    stateMachine.changeState(ESTADO0_INICIO);
 
     Serial.println(F("SYSTEM:RESET_COMPLETE"));
     Serial.println(F("PILLS:0/0"));
     Serial.println(F("ELEVATOR:RESET_TO_BOTTOM"));
-    return;
-  }
-
-  // CLEAR_STATE command - clears EEPROM saved state
-  else if (strcmp(command, "CLEAR_STATE") == 0) {
-    StatePersistence::clearState();
-    stateMachine.resetPillCount();
-
-    // Force clean start
-    stateMachine.changeState(ESTADO0_INICIO);
-
-    // Reset elevator position
-    elevator.atTop = false;
-    elevator.atBottom = true;
-
-    Serial.println(F("STATE:CLEARED"));
-    Serial.println(F("PILLS:0/0"));
     return;
   }
 

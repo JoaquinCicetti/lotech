@@ -109,6 +109,9 @@ public:
   void resume();
   bool getPausedState() const { return isPaused; }
 
+  // Drops the batch: no pause, no pending start, no pills. Back to INICIO.
+  void abort();
+
   // App initialization tracking
   void setAppStarted(bool started) { appHasStarted = started; }
   bool hasAppStarted() const { return appHasStarted; }

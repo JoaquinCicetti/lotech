@@ -589,3 +589,13 @@ void StateMachine::resume() {
   stateJustChanged = true;
   executeStateEntry();
 }
+
+void StateMachine::abort() {
+  stopAllHardware();
+  isPaused = false;
+  pastillasCount = 0;
+  currentErrorMessage = nullptr;
+  needsWeightReading = false;
+  inputs.clearButtons();
+  changeState(ESTADO0_INICIO);
+}

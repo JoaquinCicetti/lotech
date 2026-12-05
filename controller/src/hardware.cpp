@@ -7,6 +7,14 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 
+void stopAllHardware() {
+  elevator.stop();
+  dosingWheel.stop();
+  grinder.stop();
+  transferSolenoid.deactivate();
+  capSolenoid.deactivate();
+}
+
 // =====================================================
 // ELEVATOR IMPLEMENTATION
 // =====================================================
@@ -249,7 +257,9 @@ void DosingWheel::dispenseOne() {
 
 
 void DosingWheel::stop() {
-  motor.stop();
+  // Drop the remaining steps. motor.stop() would plan a slow-down instead, and the
+  // wheel would finish it the next time run() is called, for example after a RESET.
+  motor.setCurrentPosition(motor.currentPosition());
   dosingInProgress = false;
   continuousMode = false;  // Also stop continuous mode
   // Set MS pins LOW to reduce current when idle

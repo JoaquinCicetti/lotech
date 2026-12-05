@@ -290,6 +290,9 @@ public:
 // GLOBAL HARDWARE INSTANCES
 // =====================================================
 
+// Turns off everything that moves, heats or cuts
+void stopAllHardware();
+
 extern Elevator elevator;
 extern DosingWheel dosingWheel;
 extern LoadCell loadCell;
