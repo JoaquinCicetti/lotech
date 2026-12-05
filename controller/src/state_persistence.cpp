@@ -12,8 +12,8 @@ void StatePersistence::init() {
     clearState();
 
     // Write magic number
-    EEPROM.write(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE & 0xFF);
-    EEPROM.write(EEPROM_MAGIC_ADDR + 1, (EEPROM_MAGIC_VALUE >> 8) & 0xFF);
+    EEPROM.update(EEPROM_MAGIC_ADDR, EEPROM_MAGIC_VALUE & 0xFF);
+    EEPROM.update(EEPROM_MAGIC_ADDR + 1, (EEPROM_MAGIC_VALUE >> 8) & 0xFF);
   }
 }
 
@@ -24,15 +24,15 @@ void StatePersistence::saveState(uint8_t state, uint16_t pillCount, uint16_t lot
   data.lotSize = lotSize;
 
   // Write state data
-  EEPROM.write(EEPROM_STATE_ADDR, state);
-  EEPROM.write(EEPROM_PILL_COUNT_ADDR, pillCount & 0xFF);
-  EEPROM.write(EEPROM_PILL_COUNT_ADDR + 1, (pillCount >> 8) & 0xFF);
-  EEPROM.write(EEPROM_LOT_SIZE_ADDR, lotSize & 0xFF);
-  EEPROM.write(EEPROM_LOT_SIZE_ADDR + 1, (lotSize >> 8) & 0xFF);
+  EEPROM.update(EEPROM_STATE_ADDR, state);
+  EEPROM.update(EEPROM_PILL_COUNT_ADDR, pillCount & 0xFF);
+  EEPROM.update(EEPROM_PILL_COUNT_ADDR + 1, (pillCount >> 8) & 0xFF);
+  EEPROM.update(EEPROM_LOT_SIZE_ADDR, lotSize & 0xFF);
+  EEPROM.update(EEPROM_LOT_SIZE_ADDR + 1, (lotSize >> 8) & 0xFF);
 
   // Write checksum
   uint8_t checksum = calculateChecksum(data);
-  EEPROM.write(EEPROM_CHECKSUM_ADDR, checksum);
+  EEPROM.update(EEPROM_CHECKSUM_ADDR, checksum);
 }
 
 bool StatePersistence::loadState(StateData& data) {
@@ -69,101 +69,101 @@ uint8_t StatePersistence::calculateChecksum(const StateData& data) {
 
 void StatePersistence::saveSettings() {
   // Save all configuration settings to EEPROM
-  EEPROM.write(EEPROM_WHEEL_DIVISIONS_ADDR, wheel_divisions);
+  EEPROM.update(EEPROM_WHEEL_DIVISIONS_ADDR, wheel_divisions);
 
-  EEPROM.write(EEPROM_DOSING_SPEED_ADDR, dosing_speed & 0xFF);
-  EEPROM.write(EEPROM_DOSING_SPEED_ADDR + 1, (dosing_speed >> 8) & 0xFF);
+  EEPROM.update(EEPROM_DOSING_SPEED_ADDR, dosing_speed & 0xFF);
+  EEPROM.update(EEPROM_DOSING_SPEED_ADDR + 1, (dosing_speed >> 8) & 0xFF);
 
   // Save timeout values as 4 bytes (unsigned long)
-  EEPROM.write(EEPROM_T_SETTLE_ADDR, t_step_settle & 0xFF);
-  EEPROM.write(EEPROM_T_SETTLE_ADDR + 1, (t_step_settle >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_SETTLE_ADDR + 2, (t_step_settle >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_SETTLE_ADDR + 3, (t_step_settle >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_SETTLE_ADDR, t_step_settle & 0xFF);
+  EEPROM.update(EEPROM_T_SETTLE_ADDR + 1, (t_step_settle >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_SETTLE_ADDR + 2, (t_step_settle >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_SETTLE_ADDR + 3, (t_step_settle >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_WEIGHT_ADDR, t_weight_settle & 0xFF);
-  EEPROM.write(EEPROM_T_WEIGHT_ADDR + 1, (t_weight_settle >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_WEIGHT_ADDR + 2, (t_weight_settle >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_WEIGHT_ADDR + 3, (t_weight_settle >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_WEIGHT_ADDR, t_weight_settle & 0xFF);
+  EEPROM.update(EEPROM_T_WEIGHT_ADDR + 1, (t_weight_settle >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_WEIGHT_ADDR + 2, (t_weight_settle >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_WEIGHT_ADDR + 3, (t_weight_settle >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_TRANSFER_ADDR, t_transfer & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_ADDR + 1, (t_transfer >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_ADDR + 2, (t_transfer >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_ADDR + 3, (t_transfer >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_ADDR, t_transfer & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_ADDR + 1, (t_transfer >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_ADDR + 2, (t_transfer >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_ADDR + 3, (t_transfer >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_GRIND_ADDR, t_grind & 0xFF);
-  EEPROM.write(EEPROM_T_GRIND_ADDR + 1, (t_grind >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_GRIND_ADDR + 2, (t_grind >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_GRIND_ADDR + 3, (t_grind >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_GRIND_ADDR, t_grind & 0xFF);
+  EEPROM.update(EEPROM_T_GRIND_ADDR + 1, (t_grind >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_GRIND_ADDR + 2, (t_grind >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_GRIND_ADDR + 3, (t_grind >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_CAP_ADDR, t_cap_push & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_ADDR + 1, (t_cap_push >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_ADDR + 2, (t_cap_push >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_ADDR + 3, (t_cap_push >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_ADDR, t_cap_push & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_ADDR + 1, (t_cap_push >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_ADDR + 2, (t_cap_push >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_ADDR + 3, (t_cap_push >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_ELEV_UP_ADDR, t_elev_up & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_UP_ADDR + 1, (t_elev_up >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_UP_ADDR + 2, (t_elev_up >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_UP_ADDR + 3, (t_elev_up >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_UP_ADDR, t_elev_up & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_UP_ADDR + 1, (t_elev_up >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_UP_ADDR + 2, (t_elev_up >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_UP_ADDR + 3, (t_elev_up >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_ELEV_DOWN_ADDR, t_elev_down & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_DOWN_ADDR + 1, (t_elev_down >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_DOWN_ADDR + 2, (t_elev_down >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_ELEV_DOWN_ADDR + 3, (t_elev_down >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_DOWN_ADDR, t_elev_down & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_DOWN_ADDR + 1, (t_elev_down >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_DOWN_ADDR + 2, (t_elev_down >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_ELEV_DOWN_ADDR + 3, (t_elev_down >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_PROX_MIN_ADDR, prox_threshold_down & 0xFF);
-  EEPROM.write(EEPROM_PROX_MIN_ADDR + 1, (prox_threshold_down >> 8) & 0xFF);
+  EEPROM.update(EEPROM_PROX_MIN_ADDR, prox_threshold_down & 0xFF);
+  EEPROM.update(EEPROM_PROX_MIN_ADDR + 1, (prox_threshold_down >> 8) & 0xFF);
 
-  EEPROM.write(EEPROM_PROX_MAX_ADDR, prox_threshold_up & 0xFF);
-  EEPROM.write(EEPROM_PROX_MAX_ADDR + 1, (prox_threshold_up >> 8) & 0xFF);
+  EEPROM.update(EEPROM_PROX_MAX_ADDR, prox_threshold_up & 0xFF);
+  EEPROM.update(EEPROM_PROX_MAX_ADDR + 1, (prox_threshold_up >> 8) & 0xFF);
 
-  EEPROM.write(EEPROM_ELEVATOR_SPEED_ADDR, elevator_speed & 0xFF);
-  EEPROM.write(EEPROM_ELEVATOR_SPEED_ADDR + 1, (elevator_speed >> 8) & 0xFF);
+  EEPROM.update(EEPROM_ELEVATOR_SPEED_ADDR, elevator_speed & 0xFF);
+  EEPROM.update(EEPROM_ELEVATOR_SPEED_ADDR + 1, (elevator_speed >> 8) & 0xFF);
 
-  EEPROM.write(EEPROM_SETTINGS_LOT_SIZE_ADDR, lot_size);
+  EEPROM.update(EEPROM_SETTINGS_LOT_SIZE_ADDR, lot_size);
 
   // Save protection timeout values as 4 bytes (unsigned long)
-  EEPROM.write(EEPROM_T_TRANSFER_MAX_ADDR, t_transfer_max & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_MAX_ADDR + 1, (t_transfer_max >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_MAX_ADDR + 2, (t_transfer_max >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_TRANSFER_MAX_ADDR + 3, (t_transfer_max >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_MAX_ADDR, t_transfer_max & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_MAX_ADDR + 1, (t_transfer_max >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_MAX_ADDR + 2, (t_transfer_max >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_TRANSFER_MAX_ADDR + 3, (t_transfer_max >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_CAP_MAX_ADDR, t_cap_max & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_MAX_ADDR + 1, (t_cap_max >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_MAX_ADDR + 2, (t_cap_max >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_CAP_MAX_ADDR + 3, (t_cap_max >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_MAX_ADDR, t_cap_max & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_MAX_ADDR + 1, (t_cap_max >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_MAX_ADDR + 2, (t_cap_max >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_CAP_MAX_ADDR + 3, (t_cap_max >> 24) & 0xFF);
 
-  EEPROM.write(EEPROM_T_GRINDER_MAX_ADDR, t_grinder_max & 0xFF);
-  EEPROM.write(EEPROM_T_GRINDER_MAX_ADDR + 1, (t_grinder_max >> 8) & 0xFF);
-  EEPROM.write(EEPROM_T_GRINDER_MAX_ADDR + 2, (t_grinder_max >> 16) & 0xFF);
-  EEPROM.write(EEPROM_T_GRINDER_MAX_ADDR + 3, (t_grinder_max >> 24) & 0xFF);
+  EEPROM.update(EEPROM_T_GRINDER_MAX_ADDR, t_grinder_max & 0xFF);
+  EEPROM.update(EEPROM_T_GRINDER_MAX_ADDR + 1, (t_grinder_max >> 8) & 0xFF);
+  EEPROM.update(EEPROM_T_GRINDER_MAX_ADDR + 2, (t_grinder_max >> 16) & 0xFF);
+  EEPROM.update(EEPROM_T_GRINDER_MAX_ADDR + 3, (t_grinder_max >> 24) & 0xFF);
 
   // Save load cell calibration (float, 4 bytes)
   float calibration = loadCell.getCalibrationFactor();
   byte* calibBytes = (byte*)&calibration;
-  EEPROM.write(EEPROM_LOADCELL_CALIBRATION_ADDR, calibBytes[0]);
-  EEPROM.write(EEPROM_LOADCELL_CALIBRATION_ADDR + 1, calibBytes[1]);
-  EEPROM.write(EEPROM_LOADCELL_CALIBRATION_ADDR + 2, calibBytes[2]);
-  EEPROM.write(EEPROM_LOADCELL_CALIBRATION_ADDR + 3, calibBytes[3]);
+  EEPROM.update(EEPROM_LOADCELL_CALIBRATION_ADDR, calibBytes[0]);
+  EEPROM.update(EEPROM_LOADCELL_CALIBRATION_ADDR + 1, calibBytes[1]);
+  EEPROM.update(EEPROM_LOADCELL_CALIBRATION_ADDR + 2, calibBytes[2]);
+  EEPROM.update(EEPROM_LOADCELL_CALIBRATION_ADDR + 3, calibBytes[3]);
 
   // Save load cell deadband (float, 4 bytes)
   float deadband = loadCell.getDeadband();
   byte* deadbandBytes = (byte*)&deadband;
-  EEPROM.write(EEPROM_LOADCELL_DEADBAND_ADDR, deadbandBytes[0]);
-  EEPROM.write(EEPROM_LOADCELL_DEADBAND_ADDR + 1, deadbandBytes[1]);
-  EEPROM.write(EEPROM_LOADCELL_DEADBAND_ADDR + 2, deadbandBytes[2]);
-  EEPROM.write(EEPROM_LOADCELL_DEADBAND_ADDR + 3, deadbandBytes[3]);
+  EEPROM.update(EEPROM_LOADCELL_DEADBAND_ADDR, deadbandBytes[0]);
+  EEPROM.update(EEPROM_LOADCELL_DEADBAND_ADDR + 1, deadbandBytes[1]);
+  EEPROM.update(EEPROM_LOADCELL_DEADBAND_ADDR + 2, deadbandBytes[2]);
+  EEPROM.update(EEPROM_LOADCELL_DEADBAND_ADDR + 3, deadbandBytes[3]);
 
   // Save LED brightness (1 byte)
-  EEPROM.write(EEPROM_LED_BRIGHTNESS_ADDR, rgbLed.getBrightness());
+  EEPROM.update(EEPROM_LED_BRIGHTNESS_ADDR, rgbLed.getBrightness());
 
   // Save LED colors (90 bytes: 30 LEDs × 3 RGB bytes)
   for (uint8_t i = 0; i < LED_STRIP_COUNT; i++) {
     uint8_t r, g, b;
     rgbLed.getLED(i, r, g, b);
     uint16_t addr = EEPROM_LED_COLORS_ADDR + (i * 3);
-    EEPROM.write(addr, r);
-    EEPROM.write(addr + 1, g);
-    EEPROM.write(addr + 2, b);
+    EEPROM.update(addr, r);
+    EEPROM.update(addr + 1, g);
+    EEPROM.update(addr + 2, b);
   }
 
   // Calculate and save checksum - include all critical settings
@@ -173,7 +173,7 @@ void StatePersistence::saveSettings() {
                      (t_elev_up & 0xFF) ^ (t_elev_down & 0xFF) ^
                      (prox_threshold_down & 0xFF) ^ (prox_threshold_up & 0xFF) ^
                      (elevator_speed & 0xFF) ^ lot_size;
-  EEPROM.write(EEPROM_SETTINGS_CHECKSUM, checksum);
+  EEPROM.update(EEPROM_SETTINGS_CHECKSUM, checksum);
 
   Serial.println(F("SETTINGS:SAVED_TO_EEPROM"));
 
@@ -253,7 +253,7 @@ bool StatePersistence::loadSettings() {
   }
 
   // Load all values if checksum is valid - use already loaded values from checksum calculation
-  if (storedWheelDivisions > 0 && storedWheelDivisions <= 50) {
+  if (storedWheelDivisions > 0 && storedWheelDivisions <= WHEEL_DIVISIONS_MAX) {
     wheel_divisions = storedWheelDivisions;
   }
 

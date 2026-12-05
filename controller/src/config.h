@@ -98,7 +98,10 @@
 // DOSING PARAMETERS
 // =====================================================
 
-#define WHEEL_DIVISIONS_DEFAULT 21      // Number of divisions in dosing wheel
+// Twice the number of slots in the dosing wheel, which is what the app sends
+#define WHEEL_DIVISIONS_DEFAULT 42      // A 21-slot wheel
+#define WHEEL_DIVISIONS_MAX 128         // 64 slots, the most the app allows
+#define LOT_SIZE_MAX 200                // Stored in one byte
 #define LOT_SIZE_DEFAULT 10             // Default number of pills to process
 #define DEGREES_PER_DIVISION (360.0 / wheel_divisions)  // Calculated at runtime
 

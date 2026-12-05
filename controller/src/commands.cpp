@@ -578,6 +578,10 @@ void CommandProcessor::parseDosingSettings(const char* params) {
   int parsed = sscanf(params, "%d,%d,%d", &divisions, &lot, &speed);
 
   if (parsed >= 2) {
+    if (divisions < 1 || divisions > WHEEL_DIVISIONS_MAX || lot < 1 || lot > LOT_SIZE_MAX) {
+      Serial.println(F("ERROR:DOSING_SETTINGS_OUT_OF_RANGE"));
+      return;
+    }
     wheel_divisions = divisions;
     lot_size = lot;
 
