@@ -1,15 +1,17 @@
+import type { CoverButton } from '@renderer/components/3d/coverControls'
 import { Button } from '@renderer/components/ui/button'
 import { Card } from '@renderer/components/ui/card'
 import { useMachine } from '@renderer/hooks/useMachine'
 import { cn } from '@renderer/lib/utils'
-import { startBatch } from '@renderer/machine/actions'
+import { pauseBatch, resumeBatch, startBatch } from '@renderer/machine/actions'
 import { requestStatus, resetSystem, setAutoMode } from '@renderer/serial/serialCommands'
 import { useConnectionStore } from '@renderer/store/connectionStore'
 import { useControllerStateStore } from '@renderer/store/controllerStateStore'
 import { CoverView, useCoverStore } from '@renderer/store/coverStore'
 import { MachineState } from '@renderer/types'
 import { BookOpen, ChevronDown, FlaskConical, Github, Play } from 'lucide-react'
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { BrowserSerial, SIMULATOR_PORT } from './browserSerial'
 import { Faults } from './VirtualController'
 
@@ -18,6 +20,7 @@ const REPOSITORY_URL = 'https://github.com/JoaquinCicetti/lotech'
 const DOCS_URL = '../guide/simulator.html'
 
 const DEMO_LOT_SIZE = 3
+const RUN_PRESS_GAP_MS = 500
 const SPEEDS = [1, 2, 4]
 const COVER_VIEWS: { id: CoverView; label: string }[] = [
   { id: 'closed', label: 'Con' },
@@ -43,12 +46,15 @@ interface SimulatorPanelProps {
 export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
   const { serial } = props
   const isConnected = useConnectionStore((state) => state.isConnected)
-  const { can } = useMachine()
-  const { view: coverView, setView: setCoverView } = useCoverStore()
+  const { can, snapshot, status } = useMachine()
+  // Not the whole store: this component writes the button handler into it after each render
+  const coverView = useCoverStore((state) => state.view)
+  const setCoverView = useCoverStore((state) => state.setView)
 
   const [isOpen, setIsOpen] = useState(() => window.innerWidth >= 1024)
   const [speed, setSpeed] = useState(1)
   const [faults, setFaults] = useState(NO_FAULTS)
+  const lastRunPress = useRef(-Infinity)
 
   const changeSpeed = (value: number): void => {
     serial.setSpeed(value)
@@ -87,6 +93,28 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
 
     await startBatch('DEMO', DEMO_LOT_SIZE)
   }
+
+  const pressRun = (): void => {
+    // A double click must not pause and resume
+    const now = performance.now()
+    if (now - lastRunPress.current < RUN_PRESS_GAP_MS) return
+    lastRunPress.current = now
+
+    if (!isConnected) void runDemo()
+    else if (can.pause) void pauseBatch()
+    else if (can.resume) void resumeBatch()
+    else if (can.start) void startBatch('DEMO', snapshot.lotSize)
+    else toast.info(status.title, { description: status.detail })
+  }
+
+  // The buttons on the cover
+  useEffect(() => {
+    const onButton = (button: CoverButton): void => {
+      if (button === 'run') pressRun()
+      else if (isConnected) changeFault('emergencyButton', !faults.emergencyButton)
+    }
+    useCoverStore.setState({ onButton })
+  })
 
   const links = (
     <div className="flex gap-2">
@@ -164,7 +192,7 @@ export const SimulatorPanel: React.FC<SimulatorPanelProps> = (props) => {
           </div>
 
           <div role="group" aria-label="Cubierta">
-            <p className="text-muted-foreground mb-1 text-xs">Cubierta (ilustrativa)</p>
+            <p className="text-muted-foreground mb-1 text-xs">Cubierta</p>
             <div className="flex gap-1">
               {COVER_VIEWS.map(({ id, label }) => (
                 <Button

@@ -8,7 +8,11 @@ The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app th
 
 **Go faster.** Use **2x** or **4x** in the **Simulador** panel.
 
-**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage, the pill count and the last weight, and the ring on its top has the colour of the app's status banner. The cover is an illustration, not part of Lotec's machine, and the desktop app does not show it.
+**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage and the pill count, and the ring on its top has the colour of the app's status banner.
+
+**Use the buttons on the cover.** The blue one starts a batch, pauses it and resumes it. The red one is the machine's emergency button: click it to press it, and again to release it. After that, choose **Restablecer** in the app. Both work with **Con** and **Clara**.
+
+The cover is drawn from a photo of Lotec's real machine, the QC | 20. Its measurements are approximate, and the desktop app does not show it.
 
 **Break something.** Under **Provocar un problema**:
 

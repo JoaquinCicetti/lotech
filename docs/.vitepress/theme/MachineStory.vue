@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
           Machine designed and built by
           <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
           <br />
-          The white cover is an illustration.
+          The case is drawn from a photo of the real one.
         </p>
       </div>
     </header>

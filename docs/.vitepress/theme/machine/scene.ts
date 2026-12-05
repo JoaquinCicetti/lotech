@@ -64,7 +64,7 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  { target: [-34, 138, 88], distance: 1130, azimuth: 33, elevation: 33 },
+  { target: [-50, 140, 58], distance: 1330, azimuth: 33, elevation: 27 },
   { target: [-25, 125, 45], distance: 690, azimuth: 32, elevation: 14 },
   { target: [-40, 215, 150], distance: 430, azimuth: 28, elevation: 52 },
   { target: [-5, 200, 112], distance: 300, azimuth: 20, elevation: 28 },
@@ -161,7 +161,6 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
   const rim = new THREE.DirectionalLight('#ffffff', 2.2)
   rim.position.set(-420, 260, -380)
   const shell = createShell()
-  shell.setStatus('#2fa4dd')
   const pageColor = getComputedStyle(renderer.domElement).getPropertyValue('--lotec-space').trim()
   const backdrop = createBackdrop(pageColor)
   scene.add(rim, model, shell.group)
@@ -349,7 +348,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
     // Blue on the steel, but plain on the cover, which is white
     rim.color.copy(WHITE).lerp(RIM_BLUE, opened)
     rim.intensity = lerp(0.7, 2.2, opened)
-    // High above the closed cover, so the ledge across its front catches the light
+    // High above the closed cover, so the edges across its front catch the light
     lamp.position.lerpVectors(LAMP_CLOSED, LAMP_OPEN, opened)
     scene.environmentIntensity = lerp(0.3, 0.42, opened)
     waitingMaterial.opacity = 1 - 0.8 * presence(time, Beat.Weigh)
