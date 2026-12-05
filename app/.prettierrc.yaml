@@ -1,9 +1,0 @@
-singleQuote: true
-semi: false
-printWidth: 100
-trailingComma: none
-plugins:
-  - prettier-plugin-organize-imports
-  - prettier-plugin-tailwindcss
-tailwindConfig: ./tailwind.config.js
-endOfLine: lf
