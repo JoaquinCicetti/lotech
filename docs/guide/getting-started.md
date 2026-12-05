@@ -26,7 +26,7 @@ Opening the port can restart the Arduino, which loses the batch. On macOS and Li
 4. When it finishes, the app asks where to save a CSV report with a weight for every pill. These are [adjusted weights](./troubleshooting#weights), not raw measurements.
 5. Remove the jar and press **Restablecer** before the next batch.
 
-A batch can have up to 64 pills. The app keeps the last 10 batches, and you can export the current one at any time.
+A batch can have up to 64 pills. You can export the current batch at any time, and the last one after it ends.
 
 ### Interrupt a batch
 
@@ -37,7 +37,7 @@ A batch can have up to 64 pills. The app keeps the last 10 batches, and you can 
 ### Read the screen
 
 - **The bar at the top** always says what the machine is doing and what to do next. Red means danger or a stop, amber means something is not normal, and blue means it is your turn.
-- **Alarms**: the newest one stays under that bar until you press **Reconocer**. **Alarmas** keeps the history.
+- **Alarms**: the newest one stays under that bar until you press **Reconocer**, except while the bar itself is red. **Alarmas** keeps the history.
 - **The readings on the right** are replaced by dashes when the connection is lost, so old values are never shown as current.
 - **Settings** are locked while a batch is running.
 
@@ -49,7 +49,7 @@ After a stop, press **Restablecer**. This does not move the machine, and the sto
 
 ### Move parts by hand
 
-In **Manual**, buttons marked ● move a part only while you hold them. The grinder stays on until you turn it off. Turning the protections off asks for confirmation and shows a warning until they are back on.
+In **Manual**, buttons marked ● move a part only while you hold them, as long as the cable is connected. The grinder stays on until you turn it off, it reaches its maximum running time (30 s by default), or the elevator leaves the top. Turning the protections off asks for confirmation and shows a warning until they are back on.
 
 ## From source
 

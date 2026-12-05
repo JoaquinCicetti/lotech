@@ -36,4 +36,4 @@ The stages, timings, safety checks, settings and main messages follow the firmwa
 
 It does not model pills getting stuck, motors losing steps or electrical noise. Every weight settles in 0.6 s, and the elevator sensor never fails. Use it to learn the machine, not to choose settings for a real one.
 
-Settings are kept in your browser. To restore the controller's defaults, send `RESET:SETTINGS` in **Registro** and reconnect. To reset everything, including the lights and the weight adjustment, clear this site's data in your browser.
+Settings are kept in your browser. To restore the controller's defaults, send `RESET:SETTINGS` in **Registro** and reconnect. The app still shows the old sensor distances, scale settings and lights. To reset those and the weight adjustment too, clear this site's data in your browser.

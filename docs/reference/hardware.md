@@ -27,9 +27,9 @@ Pins are defined in [`controller/src/config.h`](https://github.com/JoaquinCicett
 | Pin | Connects to |
 | --- | --- |
 | 3, 2 | Elevator driver STEP, DIR |
-| 7, 6 | Elevator driver MS1, MS2 |
+| 7, 6 | Reserved for the elevator driver's MS1, MS2. Not used, see [Motors](#motors). |
 | 5, 4 | Dosing driver STEP, DIR |
-| 9, 8 | Dosing driver MS1, MS2 |
+| 9, 8 | Reserved for the dosing driver's MS1, MS2. Not used. |
 | 10 | Transfer solenoid |
 | 11 | Cap solenoid |
 | 12 | Grinder relay |
@@ -78,7 +78,7 @@ flowchart LR
 This diagram comes from the firmware's pin definitions. Check it against the machine before you rely on it.
 
 ::: danger Check the relay module
-Some relay modules turn on when their input is `LOW`. With one of those, the grinder would run as soon as the machine has power. Test it with the grinder unplugged.
+Some relay modules turn on when their input is `LOW`. With one of those, the grinder would start a few seconds after power-up, and every stop would turn it on instead of off. Test it with the grinder unplugged.
 :::
 
 ## Power
@@ -95,14 +95,14 @@ flowchart LR
 ```
 
 - Join all the grounds.
-- Connect regulated 5 V to the Arduino's **5V** pin. VIN has its own regulator and needs 7 V or more.
+- Connect regulated 5 V to the Arduino's **5V** pin. VIN has its own regulator and needs 7 V or more. The app also needs the USB cable, which brings its own 5 V, so ask someone qualified how to avoid joining the two supplies.
 - The LED strip can draw 2 A, so size the 5 V supply for it or use a separate one.
 - Put a flyback diode across each solenoid.
 - For the LED strip, add a 330 Ω resistor in the data line and a 1000 µF capacitor across its power.
 
 ## Motors
 
-The firmware counts 1600 steps per turn, which is 1/8 microstepping. The firmware never sets the MS1 and MS2 pins, so the wiring has to choose it. On a TMC2208, 1/8 is MS1 and MS2 both low. Set each driver's current limit for your motor. Watterott has guides to the TMC2208's [pins](https://learn.watterott.com/silentstepstick/pinconfig/) and [current limit](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current).
+The firmware counts 1600 steps per turn, which is 1/8 microstepping. The firmware never sets the MS1 and MS2 pins, so the wiring has to choose it. On a TMC2208, 1/8 is MS1 and MS2 both low. It does not control the driver's enable pin either, which has to be low for the motor to run. Set each driver's current limit for your motor. Watterott has guides to the TMC2208's [pins](https://learn.watterott.com/silentstepstick/pinconfig/) and [current limit](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current).
 
 ## Load cell
 
@@ -125,6 +125,6 @@ The controller sets the scale to zero when it starts, so **switch the machine on
 - [ ] The converter's output measures 5 V *before* it is connected to the Arduino
 - [ ] The driver current limits are set
 - [ ] The solenoids have diodes
-- [ ] The relay is off when the Arduino starts, checked with the grinder unplugged
+- [ ] With the grinder unplugged, the relay is still off 10 seconds after the Arduino starts, and only turns on with **Encender**
 - [ ] The scale is empty
 - [ ] The emergency button works in manual mode with the grinder unplugged

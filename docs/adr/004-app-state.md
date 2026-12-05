@@ -24,7 +24,7 @@ Use one small [Zustand](https://zustand.docs.pmnd.rs/) store per subject, and ke
 Three rules go with it:
 
 - The machine's state only changes when the controller reports it. A stop or a start that was sent is stored separately, as pending.
-- `getMachineStatus()` turns that state into the one sentence the operator sees, and `getPermissions()` into which controls work. Components do not decide it themselves.
+- `getMachineStatus()` turns that state into the one sentence the operator sees, and `getPermissions()` into which controls work. A few components add a rule of their own, such as **Bajar** while the grinder runs.
 - After connecting, nothing is assumed until the controller answers `STATUS`.
 
 ## Consequences

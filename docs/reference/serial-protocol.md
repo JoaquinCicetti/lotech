@@ -1,6 +1,6 @@
 # Serial protocol
 
-Plain text over USB at **115200 baud**. Commands end in `\n`, and the controller's lines in `\r\n`. You can type commands in the app's console (**Registro**), including in the <a href="/lotech/simulator/" target="_self">simulator</a>. During a batch the console only accepts queries, `PAUSE`, `STOP` and `EMERGENCY_STOP`.
+Plain text over USB at **115200 baud**. Commands end in `\n`, and the controller's lines in `\r\n`. You can type commands in the app's console (**Registro**), including in the <a href="/lotech/simulator/" target="_self">simulator</a>, which does not have `RELAY_TEST`, `DOSING_STEPS` or `RECOVER_STATE`. During a batch the console only accepts queries, `PAUSE`, `STOP` and `EMERGENCY_STOP`.
 
 ## A batch of one pill
 
@@ -40,20 +40,20 @@ Meanwhile the controller sends `HB:` every 5 seconds.
 
 | Command | Effect |
 | --- | --- |
-| `MODE:AUTO`, `MODE:MANUAL` | Changes mode. Both stop anything that was moving. Manual also pauses a batch in progress. Auto turns the safety checks on. |
+| `MODE:AUTO`, `MODE:MANUAL` | Changes mode, which stops anything that was moving. Manual also pauses a batch in progress. Auto turns the safety checks on. |
 | `START` | Starts a batch |
-| `PAUSE`, `RESUME` | Stops the hardware, then runs the current stage again from its beginning. A dose already started is only finished. |
+| `PAUSE`, `RESUME` | Stops the hardware, then runs the current stage again from its beginning. A dose already started is only finished. Outside a batch, `PAUSE` stops nothing, although it answers `AUTO:PAUSED`. |
 | `STOP` | Stops everything, clears the count and goes back to `INICIO` |
 | `EMERGENCY_STOP` | Stops everything, clears the count and goes back to `INICIO`. Works in any mode. |
 | `RESET` | Clears errors, emergencies and pauses, and goes back to `INICIO`. Works in any mode. Refused while the emergency button is pressed. |
 | `CLEAR_STATE` | Goes back to `INICIO` without clearing an emergency |
-| `RECOVER_STATE` | Unfinished. Nothing saves a batch that it could recover. |
+| `RECOVER_STATE` | Do not use. It is unfinished: it jumps to `INICIO` without stopping what is running or clearing a pause. |
 
 ### Moving parts
 
 During an emergency the controller refuses every command that moves or powers something, and `RESUME`.
 
-Except where noted, these also work in auto mode, with a `WARNING:MANUAL_CMD_IN_AUTO`. Do not send them during a batch.
+Except where noted, these also work in auto mode, most with a `WARNING:MANUAL_CMD_IN_AUTO`. Do not send them during a batch.
 
 | Command | Effect |
 | --- | --- |
@@ -65,8 +65,8 @@ Except where noted, these also work in auto mode, with a `WARNING:MANUAL_CMD_IN_
 | `TRANSFER_OPEN`, `TRANSFER_CLOSE` | Transfer solenoid |
 | `CAP_PUSH`, `CAP_RETRACT` | Cap solenoid |
 | `GRINDER_ON`, `GRINDER_OFF` | Grinder. `GRINDER_ON` is ignored in auto mode. |
-| `RELAY_TEST` | Runs the grinder for 0.6 s to check the relay (manual mode only, with the same checks as `GRINDER_ON`). Blocks everything else meanwhile. |
-| `LOADCELL_TEST`, `LOADCELL_TARE` | Reads or zeroes the scale |
+| `RELAY_TEST` | Runs the grinder for 0.6 s to check the relay (manual mode only, with the same checks as `GRINDER_ON`). Blocks everything else meanwhile, **including the emergency button**. |
+| `LOADCELL_TEST`, `LOADCELL_TARE` | Reads or zeroes the scale. Zeroing is refused while the grinder or a solenoid is on. |
 | `RESTRICTIONS:ON`, `RESTRICTIONS:OFF` | Safety checks. They cannot be turned off in auto mode. |
 
 ### Settings
@@ -79,10 +79,10 @@ Settings are saved to EEPROM, except LED colours set by index or range, which ne
 | `SET_DOSING:42,10,800` | Wheel divisions (1 to 128), batch size (1 to 200), and motor speed in steps/s (optional). The speed only affects continuous turning. |
 | `SET_PROXIMITY:300,100` | Sensor distance in mm with the elevator at the **bottom**, then at the **top** |
 | `SET_ELEVATOR:speed:800` | Steps/s, from 100 to 2000 |
-| `SET_TIMEOUTS:transfer_max:10000,cap_max:10000,grinder_max:30000` | Longest running times in milliseconds |
+| `SET_TIMEOUTS:transfer_max:10000,cap_max:10000,grinder_max:30000` | Longest running times in milliseconds. 0 removes the limit, so do not send it. |
 | `SET_LOADCELL:2280,0.05` | Calibration factor, then the smallest change to report in grams |
 | `SET_LED:ALL,r,g,b` | Also `SET_LED:index,r,g,b`, `RANGE,start,end,r,g,b`, `BRIGHTNESS,value`, `CLEAR` and `SAVE` |
-| `RESET:SETTINGS` | Restores the defaults, except the longest running times and the scale's calibration |
+| `RESET:SETTINGS` | Restores the defaults, except the longest running times and the scale's settings |
 
 ::: tip Wheel divisions
 The controller expects **twice** the number of slots in the wheel, so a 21-slot wheel is `42`. The app does this conversion for you.
@@ -119,7 +119,7 @@ There is no query for the sensor distances, the scale or the lights.
 | `EMERGENCY:STOPPED` | Answer to `EMERGENCY_STOP` |
 | `SYSTEM:RESET_COMPLETE` | Answer to `RESET` |
 | `LOTECH Controller v1.0` | The controller started. Any batch was lost. |
-| `ERROR:…`, `WARNING:…` | Shown to the operator |
+| `ERROR:…`, `WARNING:…` | Shown to the operator, with a few exceptions |
 | `DEBUG:…`, `ENTRY:…` | Diagnostics. Safe to ignore. |
 
 New messages may be added, so ignore any line you do not recognise.

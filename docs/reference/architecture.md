@@ -63,7 +63,7 @@ flowchart TD
   commands -->|"serial:write"| port
 ```
 
-A click does not change what the screen says about the machine. It sends a command, and the screen changes when the controller reports back. The exceptions are a stop and a start, which show as pending and raise an alarm if the controller does not confirm them within 1.5 and 3 seconds.
+A click does not change what the screen says about the machine. It sends a command, and the screen changes when the controller reports back. The exceptions are a stop and a start, which show as pending and raise an alarm if the controller does not confirm them within 1.5 and 3 seconds. Settings are different: the panel shows a new value at once, even if the controller did not get it.
 
 If nothing arrives for 7 seconds, the app treats the connection as lost. The controller sends a heartbeat every 5.
 

@@ -47,7 +47,7 @@ flowchart LR
   paused -->|resume| batch
   batch -->|"elevator late or out of place"| error
   batch -->|"emergency button"| emergency
-  paused -->|"cancel"| start
+  paused -->|cancel| start
   batch -->|"cancel or PARAR TODO"| start
   error -->|reset| start
   emergency -->|"release the button, then reset"| start
@@ -55,25 +55,26 @@ flowchart LR
 
 - **The elevator does not arrive in time** (4 s by default), or is not at the top when a pill is transferred or ground. The controller stops everything, goes to `ERROR` and waits for a reset.
 - **The weight never settles.** The controller sends a warning and carries on.
-- **The emergency button is pressed.** Everything stops, and nothing can be moved from the app or by command. Releasing the button does not restart anything: the controller stays blocked until it gets a reset, and it refuses the reset while the button is pressed.
-- **The batch is paused, or someone switches to Manual.** Everything stops. Resuming repeats the current stage from its beginning, except that a dose already started is only finished, so no second pill drops. If you moved parts by hand in between, put the elevator back where it was before resuming.
+- **The emergency button is pressed**, also during a pause. Everything stops, and nothing can be moved from the app or by command. Releasing the button does not restart anything: the controller stays blocked until it gets a reset, and it refuses the reset while the button is pressed.
+- **The batch is paused, or someone switches to Manual.** Everything stops. Resuming repeats the current stage from its beginning, except that a dose already started is only finished, so no second pill drops. If you moved the elevator in between, put it back before resuming. If you turned the wheel, cancel the batch instead.
 
 A reset never moves the machine, and always ends the batch.
 
 ## Safety checks
 
-- The grinder only starts with the elevator at the top, and stops if the elevator leaves it.
+- The grinder only starts with the elevator at the top, and stops if the sensor sees it leave.
 - The elevator cannot be lowered while the grinder runs.
 - The elevator stops at both ends of its travel.
 - The solenoids and the grinder have a maximum running time, so they turn off even if a command is lost.
 
-In manual mode these checks can be turned off for maintenance, including the maximum running times. Auto mode always turns them back on.
+In manual mode these checks can be turned off for maintenance, including the maximum running times. The emergency button still works. Auto mode always turns them back on.
 
 ### What they do not cover
 
-- They trust the distance sensor. If it fails, the controller keeps its last position.
+- They trust the distance sensor. If it stops answering, the controller keeps its last position, which may be "at the top". Check that the position on the screen is right before every session.
+- The dosing wheel has no maximum running time. If the connection fails while you hold **Girar**, it keeps turning until you press the emergency button. With the protections off, the same is true of every part.
 - Nothing checks that a pill dropped. An empty slot is counted as a pill.
-- The emergency button is a signal that the firmware reads about 20 times per second. If its wire breaks or the firmware hangs, it does nothing.
+- The emergency button is a signal that the firmware reads about 20 times per second. While the scale is zeroed, which happens after almost every pill, or settings are saved, a stop can be up to about a second late. If its wire breaks or the firmware hangs, it does nothing.
 
 ::: warning
 Lotech is a prototype, not a certified medical or pharmaceutical device. These checks are software. They do not replace guards, fuses or an emergency stop that cuts power.
