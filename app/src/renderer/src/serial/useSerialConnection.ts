@@ -99,7 +99,10 @@ export function useSerialConnection(): UseSerialConnectionReturn {
       setConnected(success)
     } catch (error) {
       console.error('Error al conectar:', error)
-      setConnectionError(error instanceof Error ? error.message : 'Error de conexión')
+      // Electron puts the name of the IPC call in front of the reason
+      const reason = error instanceof Error ? error.message : String(error)
+      const detail = reason.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+      setConnectionError(`No se pudo abrir el puerto: ${detail}`)
       setConnected(false)
     }
   }, [selectedPort, setConnected, setConnectionError, setLastMessageTime, clearForConnection])
@@ -132,6 +135,9 @@ export function useSerialConnection(): UseSerialConnectionReturn {
       addSerialData(line)
 
       applyMachineReport(line)
+
+      // A new batch must not inherit readings from one that was stopped
+      if (line === 'STATE:ASCENSOR') weightBuffer.current.clear()
 
       // On first message from controller, request settings
       if (!hasReceivedFirstMessage.current && line.trim().length > 0) {

@@ -4,120 +4,99 @@ import { writeFile } from 'fs/promises'
 import { join } from 'path'
 import { SerialPort } from 'serialport'
 
-function createWindow(): void {
-  // Create the browser window.
-  const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
-    show: false,
-    fullscreen: true,
-    autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon: join(__dirname, '../../build/icon.svg') } : {}),
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
-    },
+let mainWindow: BrowserWindow | null = null
+const ports: Record<string, SerialPort> = {}
+
+function send(channel: string, payload: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+}
+
+async function closePort(path: string): Promise<void> {
+  const port = ports[path]
+  if (!port) return
+  delete ports[path]
+  if (port.isOpen) await new Promise<void>((resolve) => port.close(() => resolve()))
+}
+
+async function openPort(path: string, baudRate: number): Promise<void> {
+  // Two handles on one port would split the incoming bytes between them
+  await closePort(path)
+
+  const port = new SerialPort({
+    path,
+    baudRate,
+    lock: false,
+    autoOpen: false,
+    // On Windows this leaves DTR off, so connecting does not restart the Arduino.
+    // macOS and Linux raise DTR when they open a port, whatever is set here.
+    hupcl: process.platform !== 'win32',
+  })
+  let buffer = ''
+
+  port.on('error', (err) => {
+    console.error('Serial port error:', err)
+    send('serial:error', { path, error: err.message })
   })
 
-  const ports: Record<string, SerialPort> = {}
-  const messageBuffers: Record<string, string> = {}
+  // Unplugging the cable closes the port without an 'error' event
+  port.on('close', (err?: { disconnected?: boolean } | null) => {
+    if (ports[path] === port) delete ports[path]
+    if (err?.disconnected) send('serial:error', { path, error: 'Cable desconectado' })
+  })
+
+  port.on('data', (data: Buffer) => {
+    const lines = (buffer + data.toString()).split('\n')
+    buffer = lines.pop() ?? '' // Keep the incomplete line
+    for (const line of lines) {
+      const trimmedLine = line.trim()
+      if (trimmedLine) send('serial:data', { path, line: trimmedLine })
+    }
+    if (buffer.length > 10000) {
+      console.warn('Clearing oversized message buffer')
+      buffer = ''
+    }
+  })
+
+  ports[path] = port
+  try {
+    await new Promise<void>((resolve, reject) =>
+      port.open((err) => (err ? reject(err) : resolve()))
+    )
+  } catch (error) {
+    if (ports[path] === port) delete ports[path]
+    throw error
+  }
+}
+
+/** Registered once. The window can be closed and opened again on macOS. */
+function registerHandlers(): void {
   ipcMain.handle('serial:list', async () => SerialPort.list())
 
-  ipcMain.handle('serial:open', (_e, { path, baudRate }) => {
-    const port = new SerialPort({
-      path,
-      baudRate,
-      lock: false,
-      // Disable DTR to prevent Arduino reset on connection
-      dtr: false,
-      // Also set RTS to false
-      rts: false,
-    })
-    messageBuffers[path] = ''
-
-    console.log('Opening serial port:', path, 'at', baudRate, 'baud')
-
-    port.on('error', (err) => {
-      console.error('Serial port error:', err)
-      if (mainWindow) {
-        mainWindow.webContents.send('serial:error', { path, error: err.message })
-      }
-    })
-
-    // Unplugging the cable closes the port without an 'error' event
-    port.on('close', (err?: { disconnected?: boolean } | null) => {
-      if (!err?.disconnected) return
-      delete ports[path]
-      mainWindow.webContents.send('serial:error', { path, error: 'Cable desconectado' })
-    })
-
-    port.on('open', () => {
-      console.log('Serial port opened successfully')
-    })
-
-    // Handle raw data instead of using ReadlineParser
-    port.on('data', (data: Buffer) => {
-      if (!mainWindow) {
-        console.error('win is null')
-        return
-      }
-
-      // Append to buffer
-      messageBuffers[path] += data.toString()
-
-      // Process complete messages
-      const lines = messageBuffers[path].split('\n')
-      messageBuffers[path] = lines.pop() || '' // Keep incomplete line in buffer
-
-      for (const line of lines) {
-        const trimmedLine = line.trim()
-        if (trimmedLine) {
-          console.log('Serial data received:', trimmedLine)
-          mainWindow.webContents.send('serial:data', { path, line: trimmedLine })
-        }
-      }
-
-      // Prevent buffer overflow - clear if too large
-      if (messageBuffers[path].length > 10000) {
-        console.warn('Clearing oversized message buffer')
-        messageBuffers[path] = ''
-      }
-    })
-
-    ports[path] = port
+  ipcMain.handle('serial:open', async (_e, { path, baudRate }) => {
+    await openPort(path, baudRate)
     return true
   })
 
   ipcMain.handle('serial:write', async (_e, { path, data }) => {
-    const p = ports[path]
-    if (!p) throw new Error('El puerto no está abierto')
-
-    console.log('writing', data)
-    // Write the command with a small delay and flush to ensure Arduino receives it completely
-    p.write(data + '\n', (err) => {
-      if (err) {
-        console.error('Serial write error:', err)
-      }
-    })
+    const port = ports[path]
+    if (!port) throw new Error('El puerto no está abierto')
+    await new Promise<void>((resolve, reject) =>
+      port.write(data + '\n', (err) => (err ? reject(err) : resolve()))
+    )
     // Small delay to ensure Arduino has time to process
     await new Promise((resolve) => setTimeout(resolve, 50))
     return true
   })
 
-  ipcMain.handle('serial:close', (_e, path) => {
-    const p = ports[path]
-    if (p) {
-      if (p.isOpen) p.close()
-      delete ports[path]
-      delete messageBuffers[path]
-    }
+  ipcMain.handle('serial:close', async (_e, path) => {
+    await closePort(path)
     return true
   })
 
   // File save dialog for cycle data export
   ipcMain.handle('file:saveDialog', async (_e, { content, defaultFilename }) => {
     try {
-      const result = await dialog.showSaveDialog(mainWindow, {
+      const result = await dialog.showSaveDialog(mainWindow!, {
         title: 'Guardar reporte del lote',
         defaultPath: defaultFilename || `lotech_cycle_${Date.now()}.csv`,
         filters: [
@@ -137,12 +116,34 @@ function createWindow(): void {
       return { success: false, error: error instanceof Error ? error.message : String(error) }
     }
   })
+}
 
-  mainWindow.on('ready-to-show', () => {
-    mainWindow.show()
+function createWindow(): void {
+  // Create the browser window.
+  const window = new BrowserWindow({
+    width: 900,
+    height: 670,
+    show: false,
+    fullscreen: true,
+    autoHideMenuBar: true,
+    ...(process.platform === 'linux' ? { icon: join(__dirname, '../../build/icon.svg') } : {}),
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+    },
+  })
+  mainWindow = window
+
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
+    for (const path of Object.keys(ports)) void closePort(path)
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
+  window.on('ready-to-show', () => {
+    window.show()
+  })
+
+  window.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
@@ -150,9 +151,9 @@ function createWindow(): void {
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    window.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    window.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
 
@@ -170,9 +171,7 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
-
+  registerHandlers()
   createWindow()
 
   app.on('activate', function () {
