@@ -1,11 +1,26 @@
 # Architecture
 
-```
-┌──────────────── app/ ────────────────┐        ┌─ controller/ ─┐
-│ React UI ── window.serial ── Electron │──USB──│ Arduino Mega  │── motors, sensors
-└──────────────────┬───────────────────┘        └───────────────┘
-                   │ web build
-                   └── BrowserSerial ── VirtualController
+```mermaid
+flowchart TD
+  ui["React UI and 3D view<br/>the same in both builds"]
+  subgraph desktop["Desktop app"]
+    preload["Preload<br/>window.serial, window.file"]
+    main["Electron main process<br/>serialport"]
+    preload <-->|IPC| main
+  end
+  subgraph web["Browser simulator"]
+    browser["BrowserSerial"]
+    virtual["VirtualController<br/>simulated firmware"]
+    browser <--> virtual
+  end
+  subgraph machine["Machine"]
+    mega["Arduino Mega<br/>controller/"]
+    parts["Motors, solenoids,<br/>grinder, sensors"]
+    mega <--> parts
+  end
+  ui <--> preload
+  ui <--> browser
+  main <-->|"USB, 115200 baud"| mega
 ```
 
 The **firmware** owns the machine. It runs the state machine, reads the sensors and enforces the safety checks. The **app** sends commands and shows what the firmware reports.
@@ -26,12 +41,43 @@ On the desktop, Electron's preload script provides them and the main process doe
 | `main/` | Electron main process: serial port, save dialog, window |
 | `preload/` | Exposes `window.serial` and `window.file` |
 | `renderer/src/serial/` | Parses incoming lines and builds commands |
-| `renderer/src/store/` | Zustand stores: connection, machine state, settings, pill records, camera |
+| `renderer/src/machine/` | What the machine is doing, which controls are allowed, alarms, and actions with several steps |
+| `renderer/src/store/` | [Zustand stores](../adr/004-app-state): connection, machine state, settings, pill records, alarms, interface |
 | `renderer/src/components/` | Panels and controls |
 | `renderer/src/components/3d/` | The 3D scene and its animation, with React Three Fiber |
 | `renderer/src/simulator/` | The simulated controller, used only by the web build |
 
-An incoming line goes through `useSerialConnection`, which parses it and updates a store. The components and the 3D scene follow the stores.
+### From the machine to the screen and back
+
+```mermaid
+flowchart TD
+  port["Serial port"] -->|"serial:data, one line"| hook["useSerialConnection"]
+  hook --> reports["machineReports.ts<br/>mode, stage, stops, alarms"]
+  hook --> parser["parser.ts<br/>sensors, parts, settings"]
+  reports --> stores[("Stores")]
+  parser --> stores
+  stores --> status["status.ts<br/>status and permissions"]
+  stores --> scene["3D scene"]
+  status --> panels["Panels and buttons"]
+  panels -->|click| commands["actions.ts<br/>serialCommands.ts"]
+  commands -->|"serial:write"| port
+```
+
+A click does not change what the screen says about the machine. It sends a command, and the screen changes when the controller reports back. The exceptions are a stop and a start, which show as pending and raise an alarm if the controller does not confirm them within 1.5 and 3 seconds.
+
+If nothing arrives for 7 seconds, the app treats the connection as lost. The controller sends a heartbeat every 5.
+
+### IPC channels
+
+| Channel | Direction | Purpose |
+| --- | --- | --- |
+| `serial:list` | UI → main | Lists ports |
+| `serial:open` | UI → main | Opens a port, closing it first if it was open. Fails if it cannot be opened. |
+| `serial:write` | UI → main | Sends a command. Fails if it cannot be written. |
+| `serial:close` | UI → main | Closes a port |
+| `file:saveDialog` | UI → main | Asks where to save a report, and saves it |
+| `serial:data` | main → UI | One line from the controller |
+| `serial:error` | main → UI | A port error, or an unplugged cable |
 
 ## The simulator
 

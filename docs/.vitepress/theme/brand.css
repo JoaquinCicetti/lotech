@@ -38,3 +38,30 @@
 .Layout:has(.story) :is(.VPNavBarAppearance, .VPNavScreenAppearance, .VPNavBarExtra .appearance) {
   display: none;
 }
+
+/* Mermaid sizes each box for its own line height, so the spacing of page text would cut
+   off the last line. */
+.vp-doc .mermaid p {
+  margin: 0;
+  line-height: inherit;
+}
+
+.vp-doc .mermaid {
+  margin: 24px 0;
+  text-align: center;
+}
+
+.vp-doc .mermaid :is(.node, .statediagram-state) :is(rect, polygon, path),
+.vp-doc .mermaid rect.actor {
+  fill: var(--vp-c-bg-soft) !important;
+  stroke: var(--vp-c-brand-2) !important;
+}
+
+.vp-doc .mermaid .cluster rect {
+  fill: var(--vp-c-brand-soft) !important;
+  stroke: var(--vp-c-divider) !important;
+}
+
+.vp-doc .mermaid :is(.edgeLabel, .edgeLabel p, .labelBkg) {
+  background-color: var(--vp-c-bg) !important;
+}

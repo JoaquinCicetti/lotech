@@ -1,8 +1,8 @@
-import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
 const repository = 'https://github.com/JoaquinCicetti/lotech'
 
-export default defineConfig({
+export default withMermaid({
   title: 'Lotech',
   description: 'An open pill dosing, weighing and grinding machine, with an online simulator.',
   base: '/lotech/',
@@ -40,7 +40,8 @@ export default defineConfig({
         items: [
           { text: '001: System architecture', link: '/adr/001-system-architecture' },
           { text: '002: Desktop technology', link: '/adr/002-desktop-technology' },
-          { text: '003: Controller logic', link: '/adr/003-controller-logic' }
+          { text: '003: Controller logic', link: '/adr/003-controller-logic' },
+          { text: '004: App state', link: '/adr/004-app-state' }
         ]
       }
     ],
@@ -52,6 +53,7 @@ export default defineConfig({
         'Machine design and logo by <a href="https://www.instagram.com/lotec.t4/">Lotec</a>. Software released under the MIT License.'
     }
   },
+  mermaid: { fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' },
   // The landing page shares the machine's model and its cover with the app
   vite: {
     server: { fs: { allow: ['../..', '..'] } },

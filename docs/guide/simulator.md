@@ -32,8 +32,8 @@ The cover is drawn from a photo of Lotec's real machine, the QC | 20. Its measur
 
 ## What is simulated
 
-The stages, timings, safety checks, settings and messages follow the firmware. The physics is simple: the elevator moves at the configured speed, and each pill weighs about one gram with some variation.
+The stages, timings, safety checks, settings and main messages follow the firmware. The physics is simple: the elevator moves at the configured speed, and each pill weighs about one gram with some variation.
 
-It does not model pills getting stuck, motors losing steps or electrical noise. Use it to learn the machine, not to choose settings for a real one.
+It does not model pills getting stuck, motors losing steps or electrical noise. Every weight settles in 0.6 s, and the elevator sensor never fails. Use it to learn the machine, not to choose settings for a real one.
 
-Settings are kept in your browser. To restore the defaults, send `RESET:SETTINGS` in **Registro** and reconnect.
+Settings are kept in your browser. To restore the controller's defaults, send `RESET:SETTINGS` in **Registro** and reconnect. To reset everything, including the lights and the weight adjustment, clear this site's data in your browser.

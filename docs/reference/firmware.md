@@ -21,13 +21,40 @@ pio device monitor         # watch the serial output
 | `hardware.cpp` | Motors, solenoids, sensors, display, LEDs |
 | `manual_mode.cpp` | Manual and auto modes, safety checks |
 | `state_persistence.cpp` | Settings in EEPROM |
+| `serial_protocol.cpp` | Heartbeat |
 | `config.h` | Pins and default values |
+
+`test_mode.cpp` is not used.
 
 The main loop must stay fast, because the stepper motors move one step per pass. Avoid `delay()` and slow sensor reads.
 
+## Try these changes on the machine
+
+These fixes come from an audit of the code. They compile and the simulator follows them, but **they have not been tested on the machine**. Start with the grinder unplugged and no pills.
+
+- [ ] Press the emergency button during a batch. Everything stops. **Restablecer** works only after you release it, and the next batch runs normally.
+- [ ] Pause a batch, cancel it and start another. It runs from the first pill.
+- [ ] Pause while the wheel turns, then resume. Only one pill drops.
+- [ ] Switch to **Manual** during a batch and back to **Auto**. It waits for **Reanudar** and repeats the stage.
+- [ ] In **Manual**, with the elevator at the top, turn the grinder on. The elevator cannot be lowered. Move the sensor's target away by hand, and the relay turns off.
+- [ ] Run a full batch. The grinder must not stop by itself. If it does, check the sensor distances.
+- [ ] Set the wheel to your number of slots, restart the Arduino and dose one pill. The setting is kept.
+- [ ] On Windows, connect while the machine is on and see whether the Arduino restarts.
+
 ## Known issues
 
-These come from reading the code while building the simulator. They have not been confirmed on the machine.
+Also found by reading the code, and not fixed. Most need the machine to choose the right fix.
 
-- **A reset does not clear a pause.** `RESET` leaves `isPaused` set in the state machine. If a batch is paused, or stopped with the physical emergency button, a later batch may start and never move. Restarting the Arduino clears it. The simulator behaves as if this were fixed.
-- **An unconfigured wheel turns too far.** The default of 21 divisions is not doubled the way the app does it, so each dose turns about 34° instead of 17°. Setting the number of slots in the app corrects it.
+| Issue | Effect | Possible fix |
+| --- | --- | --- |
+| The emergency button is only an input | A broken wire or a firmware hang disables it | Make it cut the grinder and solenoid power, with a normally closed contact |
+| No watchdog, and the I²C and HX711 libraries can wait forever | If one hangs, outputs stay as they were and no stop works | Set an I²C timeout, limit the tare, then enable the watchdog |
+| A failed distance sensor keeps its last reading | The controller may believe the elevator is at the top | Treat old readings as unknown |
+| `readRange()` starts a new measurement each time | The elevator may move in jerks, and can time out | Use `readRangeResult()` |
+| In manual mode, an elevator that times out is assumed to have arrived | Without a sensor, that allows the grinder to start | Leave the position unknown |
+| Nothing checks that a pill dropped | An empty slot counts as a pill | Compare the weight with a minimum |
+| A 21-slot wheel loses about 4 steps per turn | It is half a slot off after roughly 10 turns | Carry the remainder from one dose to the next |
+| The weight is rarely seen as stable | Each pill probably takes the full weighing time and sends a warning | Use the age of the last sample |
+| Saving settings and taring block the loop | A stop can be late by up to about a second | Save when idle, and tare one sample at a time |
+| `RESET:SETTINGS` skips the longest running times and the calibration | They keep their values | Reset them too |
+| White LEDs and full brightness are not restored after a restart | The lights change | Store whether a value was saved |

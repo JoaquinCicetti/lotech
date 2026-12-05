@@ -29,7 +29,7 @@
 #define HX711_DOUT_PIN A0  // Data pin
 #define HX711_SCK_PIN A1   // Clock pin
 
-// Proximity sensor uses I2C (A4/SDA, A5/SCL) - no need to define pins
+// Proximity sensor uses I2C (20/SDA, 21/SCL on the Mega) - no need to define pins
 
 // Buttons - Use pins that are not conflicting with motors
 #define START_BUTTON_PIN 22  // Digital pin 22 (safe, not used by motors)

@@ -42,18 +42,56 @@ Pins are defined in [`controller/src/config.h`](https://github.com/JoaquinCicett
 | 51, 52 | OLED MOSI, SCK |
 | 40 | LED strip data |
 
-Buttons connect the pin to ground when pressed.
+Buttons connect the pin to ground when pressed. The relay and both solenoids are on when their pin is `HIGH`.
 
-::: warning I²C pins
-A comment in `config.h` mentions A4 and A5 for the distance sensor. Those are the I²C pins of an Arduino Uno. On the Mega 2560 they are 20 and 21.
+```mermaid
+flowchart LR
+  subgraph inputs["Inputs"]
+    hx["HX711 and load cell"]
+    tof["VL53L0X distance sensor"]
+    start["Start button"]
+    stop["Emergency button"]
+  end
+  mega["Arduino<br/>Mega 2560"]
+  subgraph outputs["Outputs"]
+    elev["TMC2208 → elevator motor"]
+    dose["TMC2208 → dosing motor"]
+    transfer["MOSFET → transfer solenoid"]
+    cap["MOSFET → cap solenoid"]
+    relay["Relay → grinder"]
+    oled["OLED"]
+    leds["LED strip"]
+  end
+  hx -->|"A0 data, A1 clock"| mega
+  tof -->|"20 SDA, 21 SCL"| mega
+  start -->|22| mega
+  stop -->|23| mega
+  mega -->|"3 STEP, 2 DIR"| elev
+  mega -->|"5 STEP, 4 DIR"| dose
+  mega -->|10| transfer
+  mega -->|11| cap
+  mega -->|12| relay
+  mega -->|"30, 31, 32, 51, 52"| oled
+  mega -->|40| leds
+```
+
+This diagram comes from the firmware's pin definitions. Check it against the machine before you rely on it.
+
+::: danger Check the relay module
+Some relay modules turn on when their input is `LOW`. With one of those, the grinder would run as soon as the machine has power. Test it with the grinder unplugged.
 :::
 
 ## Power
 
-```
-Mains ── 12 V supply ──┬── motor drivers
-                       ├── solenoids
-                       └── LM2596 (5 V) ── Arduino 5V pin, LED strip
+```mermaid
+flowchart LR
+  mains["Mains"] --> psu["12 V supply"]
+  mains -->|"switched by the relay"| grinder["Grinder motor"]
+  psu -->|"12 V"| drivers["Motor drivers"]
+  psu -->|"12 V"| solenoids["Solenoids"]
+  psu -->|"12 V"| lm["LM2596 converter"]
+  lm -->|"5 V"| arduino["Arduino 5V pin"]
+  lm -->|"5 V"| strip["LED strip"]
 ```
 
 - Join all the grounds.
@@ -64,11 +102,21 @@ Mains ── 12 V supply ──┬── motor drivers
 
 ## Motors
 
-The firmware counts 1600 steps per turn, which is 1/8 microstepping. Set MS1 and MS2 to match, and set each driver's current limit for your motor. Watterott has guides to the TMC2208's [pins](https://learn.watterott.com/silentstepstick/pinconfig/) and [current limit](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current).
+The firmware counts 1600 steps per turn, which is 1/8 microstepping. The firmware never sets the MS1 and MS2 pins, so the wiring has to choose it. On a TMC2208, 1/8 is MS1 and MS2 both low. Set each driver's current limit for your motor. Watterott has guides to the TMC2208's [pins](https://learn.watterott.com/silentstepstick/pinconfig/) and [current limit](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current).
 
 ## Load cell
 
-![Load cell wired to an HX711 amplifier](/load-cell.png)
+| HX711 pin | Connects to |
+| --- | --- |
+| VCC, GND | 5 V and ground |
+| DT (data) | A0 |
+| SCK (clock) | A1 |
+| E+, E− | The load cell's supply wires, usually red and black |
+| A+, A− | The load cell's signal wires, often green and white. If weights go down when you add a pill, swap them. |
+
+Most examples online use an Arduino Uno with pins 2 and 3. On this machine those pins drive the elevator.
+
+The controller sets the scale to zero when it starts, so **switch the machine on with the scale empty**.
 
 ## Before the first power-up
 
@@ -77,4 +125,6 @@ The firmware counts 1600 steps per turn, which is 1/8 microstepping. Set MS1 and
 - [ ] The converter's output measures 5 V *before* it is connected to the Arduino
 - [ ] The driver current limits are set
 - [ ] The solenoids have diodes
+- [ ] The relay is off when the Arduino starts, checked with the grinder unplugged
+- [ ] The scale is empty
 - [ ] The emergency button works in manual mode with the grinder unplugged

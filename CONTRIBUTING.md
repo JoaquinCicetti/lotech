@@ -12,6 +12,8 @@ pnpm install
 pnpm dev:web
 ```
 
+Merging a change in `app/` to `main` publishes a new Windows release, so leave `main` ready to use.
+
 Before opening a pull request, run:
 
 ```bash
@@ -23,11 +25,17 @@ pnpm typecheck && pnpm lint && pnpm test
 Build it with `pio run` in `controller/`. If you change a message, a command or a stage, also update:
 
 - `app/src/renderer/src/simulator/VirtualController.ts`, so the simulator still matches
-- `docs/reference/serial-protocol.md`
+- `app/src/renderer/src/serial/parser.ts` and `machineReports.ts`, which read the messages
+- `app/src/renderer/src/machine/alarms.ts`, if the operator should know about it
+- `docs/reference/serial-protocol.md`, and `docs/guide/how-it-works.md` for a stage
+
+CI does not build the firmware or compare it with the simulator, so check both yourself.
 
 Say in the pull request whether you tested on a real machine.
 
 ## Documentation
+
+The landing page uses code and the 3D model from `app/`, so install that first. Diagrams are written in [Mermaid](https://mermaid.js.org/). The simulator link only works on the published site.
 
 ```bash
 cd docs

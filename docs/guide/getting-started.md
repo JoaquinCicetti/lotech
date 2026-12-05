@@ -14,18 +14,30 @@ You need Windows 10 or later, a free USB port, and the machine's Arduino Mega 25
 
 The app is in Spanish. On connecting it asks the controller for its mode and stage, and shows those.
 
+::: warning Do not connect during a batch
+Opening the port can restart the Arduino, which loses the batch. On macOS and Linux it normally does. On Windows the app tries to avoid it.
+:::
+
 ### Run a batch
 
 1. Load pills in the dosing wheel and put an empty jar on the elevator.
 2. Switch to **Auto** and press **Iniciar lote**.
 3. Enter the batch number and the number of pills, and confirm that you have checked the machine. It starts moving as soon as you press **Iniciar lote** again.
-4. When it finishes, the app asks where to save a CSV report with the weight of every pill.
+4. When it finishes, the app asks where to save a CSV report with a weight for every pill. These are [adjusted weights](./troubleshooting#weights), not raw measurements.
 5. Remove the jar and press **Restablecer** before the next batch.
+
+A batch can have up to 64 pills. The app keeps the last 10 batches, and you can export the current one at any time.
+
+### Interrupt a batch
+
+- **Pausar** stops everything. **Reanudar** moves the machine at once and repeats the current stage.
+- **Cancelar lote** ends the batch and offers to save what was recorded.
+- Switching to **Manual** pauses the batch. When you go back to **Auto**, choose whether to discard it or return to it, still paused.
 
 ### Read the screen
 
 - **The bar at the top** always says what the machine is doing and what to do next. Red means danger or a stop, amber means something is not normal, and blue means it is your turn.
-- **Alarms** stay under that bar until you press **Reconocer**. **Alarmas** keeps the history.
+- **Alarms**: the newest one stays under that bar until you press **Reconocer**. **Alarmas** keeps the history.
 - **The readings on the right** are replaced by dashes when the connection is lost, so old values are never shown as current.
 - **Settings** are locked while a batch is running.
 
@@ -53,8 +65,8 @@ pnpm dev       # desktop app, for real hardware
 
 | Command | What it does |
 | --- | --- |
-| `pnpm test` | Tests the simulated controller against the app's parser |
+| `pnpm test` | Tests the simulated controller, and what the app shows and allows |
 | `pnpm typecheck` | Checks types |
 | `pnpm lint` | Runs ESLint |
 | `pnpm build:web` | Builds the simulator into `dist-web/` |
-| `pnpm build:win`, `build:mac`, `build:linux` | Builds a desktop installer |
+| `pnpm build:win`, `build:mac`, `build:linux` | Builds a desktop installer. The Windows one needs Visual Studio 2022 and Python 3.11, because it compiles the serial port module. |

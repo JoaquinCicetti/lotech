@@ -1,11 +1,22 @@
 # How the machine works
 
-A batch moves through nine stages. The middle three repeat once for every pill.
+A batch moves through nine stages. Dosing, weighing and transferring repeat once for every pill.
 
-```
-INICIO → ASCENSOR → DOSIF → PESAJE → TRASPASO → MOLIENDA → DESCARGA → CIERRE → RETIRO
-                      ↑___________________|
-                       until the batch is full
+```mermaid
+stateDiagram-v2
+  [*] --> INICIO
+  INICIO --> ASCENSOR: start
+  ASCENSOR --> DOSIF: jar at the top
+  state "Once per pill" as pill {
+    DOSIF --> PESAJE: pill settled
+    PESAJE --> TRASPASO: weighed
+    TRASPASO --> DOSIF: more pills
+  }
+  TRASPASO --> MOLIENDA: batch full
+  MOLIENDA --> DESCARGA: ground
+  DESCARGA --> CIERRE: jar at the bottom
+  CIERRE --> RETIRO: capped
+  RETIRO --> INICIO: reset
 ```
 
 | Stage | What happens | Ends when |
@@ -24,17 +35,45 @@ These times are the defaults, and all of them can be changed from the app.
 
 ## When something goes wrong
 
-- **The elevator does not arrive in time** (4 s by default). The controller stops everything, goes to `ERROR` and waits for a reset.
+```mermaid
+flowchart LR
+  batch["Batch running"]
+  paused["Paused"]
+  error["ERROR"]
+  emergency["Emergency"]
+  start["INICIO"]
+
+  batch -->|"pause, or switch to Manual"| paused
+  paused -->|resume| batch
+  batch -->|"elevator late or out of place"| error
+  batch -->|"emergency button"| emergency
+  paused -->|"cancel"| start
+  batch -->|"cancel or PARAR TODO"| start
+  error -->|reset| start
+  emergency -->|"release the button, then reset"| start
+```
+
+- **The elevator does not arrive in time** (4 s by default), or is not at the top when a pill is transferred or ground. The controller stops everything, goes to `ERROR` and waits for a reset.
 - **The weight never settles.** The controller sends a warning and carries on.
-- **The emergency button is pressed.** Everything stops. Releasing the button does not restart anything: the controller stays blocked until it gets a reset.
+- **The emergency button is pressed.** Everything stops, and nothing can be moved from the app or by command. Releasing the button does not restart anything: the controller stays blocked until it gets a reset, and it refuses the reset while the button is pressed.
+- **The batch is paused, or someone switches to Manual.** Everything stops. Resuming repeats the current stage from its beginning, except that a dose already started is only finished, so no second pill drops. If you moved parts by hand in between, put the elevator back where it was before resuming.
+
+A reset never moves the machine, and always ends the batch.
 
 ## Safety checks
 
-- The grinder only runs with the elevator at the top.
+- The grinder only starts with the elevator at the top, and stops if the elevator leaves it.
+- The elevator cannot be lowered while the grinder runs.
 - The elevator stops at both ends of its travel.
-- The solenoids and the grinder have a maximum running time, so they cannot overheat if a command is lost.
+- The solenoids and the grinder have a maximum running time, so they turn off even if a command is lost.
 
-In manual mode these checks can be turned off for maintenance. Auto mode always turns them back on.
+In manual mode these checks can be turned off for maintenance, including the maximum running times. Auto mode always turns them back on.
+
+### What they do not cover
+
+- They trust the distance sensor. If it fails, the controller keeps its last position.
+- Nothing checks that a pill dropped. An empty slot is counted as a pill.
+- The emergency button is a signal that the firmware reads about 20 times per second. If its wire breaks or the firmware hangs, it does nothing.
 
 ::: warning
 Lotech is a prototype, not a certified medical or pharmaceutical device. These checks are software. They do not replace guards, fuses or an emergency stop that cuts power.

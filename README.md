@@ -34,7 +34,7 @@ pnpm dev       # desktop app, for real hardware
 | [`app/`](app) | Desktop app and simulator: Electron, React, Three.js |
 | [`controller/`](controller) | Firmware for the Arduino Mega 2560, built with PlatformIO |
 | [`docs/`](docs) | Documentation site |
-| [`hardware/`](hardware) | Wiring pictures |
+| [`hardware/`](hardware) | Generic wiring examples. Their pins are not this machine's: use the [wiring page](https://joaquincicetti.github.io/lotech/reference/hardware). |
 
 Good places to start: [how the machine works](https://joaquincicetti.github.io/lotech/guide/how-it-works), the [serial protocol](https://joaquincicetti.github.io/lotech/reference/serial-protocol) and the [wiring](https://joaquincicetti.github.io/lotech/reference/hardware).
 

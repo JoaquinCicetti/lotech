@@ -2,73 +2,53 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Overview
+## Project overview
 
-Lotech is an automated pharmaceutical pill processing machine system with:
-- **Arduino firmware** controlling hardware (motors, solenoids, load cells)
-- **Electron + React desktop app** for monitoring and control
-- **Hardware integration** via serial communication
+Lotech is a prototype machine that doses, weighs and grinds pills and caps the jar. The repository has:
 
-## Development Commands
+- `controller/`: firmware for an Arduino Mega 2560 (C++, PlatformIO). It owns the machine and its safety checks.
+- `app/`: Electron + React desktop app, in Spanish. The same UI is also built as a browser simulator.
+- `docs/`: VitePress site, in English. Its landing page imports code and the 3D model from `app/`.
 
-### Desktop Application (in `app/` directory)
+They talk over USB serial at **115200 baud**, one plain-text line per message.
+
+## Commands
+
+Node.js 22 and pnpm 10, as in CI.
+
 ```bash
-# Install dependencies
-pnpm install
+# app/
+pnpm dev:web          # simulator in the browser, no hardware needed
+pnpm dev              # desktop app
+pnpm typecheck && pnpm lint && pnpm test
+pnpm build:web        # simulator
+pnpm build            # desktop app, without an installer
 
-# Development
-pnpm dev              # Start development server
-pnpm lint             # Run ESLint
-pnpm typecheck        # Check TypeScript types (both node and web)
-pnpm format           # Format code with Prettier
+# docs/ (install app/ first)
+pnpm dev
+pnpm build            # fails on dead links
 
-# Building
-pnpm build            # Build for production (with typecheck)
-pnpm build:mac        # Build for macOS
-pnpm build:win        # Build for Windows  
-pnpm build:linux      # Build for Linux
+# controller/
+pio run                              # build
+pio run --target upload              # moves real hardware: only when asked
+pio device monitor                   # 115200, from platformio.ini
 ```
 
-### PlatformIO Controller (in `controller/` directory)
-```bash
-# Build firmware
-pio run
+## Where things are
 
-# Upload to Arduino Mega
-pio run --target upload
+- `controller/src/state_machine.cpp`: the stages of a batch
+- `controller/src/commands.cpp`: serial commands
+- `controller/src/config.h`: pins and defaults
+- `app/src/main/index.ts`: serial port and save dialog
+- `app/src/renderer/src/machine/`: status, permissions, alarms, actions
+- `app/src/renderer/src/serial/`: parsing and sending
+- `app/src/renderer/src/simulator/VirtualController.ts`: the firmware, ported to TypeScript
 
-# Monitor serial output
-pio device monitor --baud 9600
+Start with `docs/reference/architecture.md`, `docs/reference/serial-protocol.md` and the known issues in `docs/reference/firmware.md`.
 
-# List available ports
-pio device list
-```
-- Board: Arduino Mega 2560
-- Baud rate: 9600
-- Main file: `src/main.cpp`
+## Rules
 
-## Architecture
-
-### Desktop App Structure
-- **Electron app** with main/renderer process separation
-- **Main process** (`src/main/`): Handles serial port communication, window management
-- **Renderer** (`src/renderer/`): React UI components
-- **Preload** (`src/preload/`): Bridge between main and renderer
-- **Serial communication**: Using `serialport` library for Arduino interface
-
-### Key Integration Points
-- Serial port handling in `app/src/main/index.ts`
-- IPC channels: `serial:list`, `serial:open`, `serial:close`, `serial:write`
-- Event: `serial:data` for incoming Arduino data
-
-### Hardware Control Flow
-1. Desktop app sends commands via serial to Arduino
-2. Arduino processes commands and controls hardware (motors, solenoids)
-3. Arduino sends sensor data (load cell readings) back to app
-4. App displays real-time status and logs data
-
-## Important Files
-- `app/src/main/index.ts`: Main process with serial port management
-- `arduino/lotech_controller/`: Arduino firmware (currently empty, needs implementation)
-- `docs/machine-workflow.md`: Detailed machine operation process
-- `docs/technical-hardware-guide.md`: Hardware specifications and control details
+- A change to a firmware message, command or stage also needs the files listed under Firmware in `CONTRIBUTING.md`. No test compares the simulator with the C++ code.
+- The firmware's main loop must stay fast: the motors move one step per pass. Avoid `delay()`.
+- Firmware changes can only be compiled here. Say that they were not tested on the machine.
+- Merging a change in `app/` to `main` publishes a Windows release.
