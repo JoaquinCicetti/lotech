@@ -1,38 +1,99 @@
 <script setup lang="ts">
-import { withBase } from 'vitepress'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useData, withBase } from 'vitepress'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { MachineScene } from './machine/scene'
 
-const steps = [
-  {
-    title: 'The jar goes up',
-    text: 'An elevator lifts the empty jar until it closes against the grinder.'
+const text = {
+  es: {
+    steps: [
+      {
+        title: 'El frasco sube',
+        text: 'Un elevador sube el frasco vacío hasta que cierra contra el molinillo.'
+      },
+      {
+        title: 'La rueda suelta una pastilla',
+        text: 'La rueda tiene 21 compartimentos. Gira uno, y una sola pastilla cae por el orificio de abajo.'
+      },
+      {
+        title: 'La balanza la pesa',
+        text: 'La pastilla cae sobre un platito sostenido por una celda de carga. La máquina espera a que la lectura se estabilice.'
+      },
+      {
+        title: 'Un empuje la manda al frasco',
+        text: 'Un solenoide barre la pastilla fuera del plato. Recorre la canaleta, baja por el tubo y entra en el frasco.'
+      },
+      {
+        title: 'Sigue el resto del lote',
+        text: 'Girar, pesar, empujar. Los mismos tres movimientos se repiten, una pastilla por vez, hasta completar el lote.'
+      },
+      {
+        title: 'El molinillo arranca',
+        text: 'La cuchilla convierte todo el lote en polvo. Solo puede arrancar con el frasco arriba.'
+      },
+      {
+        title: 'El frasco baja y recibe su tapa',
+        text: 'El elevador baja el frasco. Un segundo solenoide empuja una tapa desde la pila, y el lote queda listo para retirar.'
+      }
+    ],
+    heading: 'Una pastilla por vez',
+    intro:
+      'Lotech es una máquina que dosifica pastillas, pesa cada una, muele el lote y tapa el frasco. Al bajar por la página se ve su interior y el recorrido de un lote.',
+    openSimulator: 'Abrir el simulador',
+    readDocs: 'Leer la documentación',
+    builtBy: 'Máquina diseñada y construida por',
+    caseNote: 'La carcasa está dibujada a partir de una foto de la real.',
+    tryTitle: 'Ahora, a probarla',
+    tryText:
+      'El simulador es la app de control real, conectada a una máquina simulada. Se puede correr un lote, trabar el elevador o presionar el botón de emergencia.',
+    docsLink: '/guide/getting-started'
   },
-  {
-    title: 'The wheel drops a pill',
-    text: 'The wheel has 21 slots. It turns by one, and a single pill falls through the hole underneath.'
-  },
-  {
-    title: 'The scale weighs it',
-    text: 'The pill lands on a small plate held by a load cell. The machine waits for the reading to settle.'
-  },
-  {
-    title: 'A push sends it to the jar',
-    text: 'A solenoid sweeps the pill off the plate. It goes along the chute, down the pipe and into the jar.'
-  },
-  {
-    title: 'The rest of the batch follows',
-    text: 'Turn, weigh, push. The same three moves repeat, one pill at a time, until the batch is complete.'
-  },
-  {
-    title: 'The grinder runs',
-    text: 'The blade turns the whole batch into powder. It can only start while the jar is at the top.'
-  },
-  {
-    title: 'The jar comes down and gets its lid',
-    text: 'The elevator lowers the jar. A second solenoid pushes a lid across from the stack, and the batch is ready to take.'
+  en: {
+    steps: [
+      {
+        title: 'The jar goes up',
+        text: 'An elevator lifts the empty jar until it closes against the grinder.'
+      },
+      {
+        title: 'The wheel drops a pill',
+        text: 'The wheel has 21 slots. It turns by one, and a single pill falls through the hole underneath.'
+      },
+      {
+        title: 'The scale weighs it',
+        text: 'The pill lands on a small plate held by a load cell. The machine waits for the reading to settle.'
+      },
+      {
+        title: 'A push sends it to the jar',
+        text: 'A solenoid sweeps the pill off the plate. It goes along the chute, down the pipe and into the jar.'
+      },
+      {
+        title: 'The rest of the batch follows',
+        text: 'Turn, weigh, push. The same three moves repeat, one pill at a time, until the batch is complete.'
+      },
+      {
+        title: 'The grinder runs',
+        text: 'The blade turns the whole batch into powder. It can only start while the jar is at the top.'
+      },
+      {
+        title: 'The jar comes down and gets its lid',
+        text: 'The elevator lowers the jar. A second solenoid pushes a lid across from the stack, and the batch is ready to take.'
+      }
+    ],
+    heading: 'One pill at a time',
+    intro:
+      'Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar. Scroll to look inside and follow a batch through it.',
+    openSimulator: 'Open the simulator',
+    readDocs: 'Read the docs',
+    builtBy: 'Machine designed and built by',
+    caseNote: 'The case is drawn from a photo of the real one.',
+    tryTitle: 'Now run it yourself',
+    tryText:
+      'The simulator is the real control app, connected to a simulated machine. Run a batch, jam the elevator or press the emergency stop. The app is in Spanish.',
+    docsLink: '/en/guide/getting-started'
   }
-]
+}
+
+const { lang } = useData()
+const t = computed(() => (lang.value.startsWith('en') ? text.en : text.es))
 
 const story = ref<HTMLElement>()
 const stage = ref<HTMLElement>()
@@ -146,28 +207,25 @@ onBeforeUnmount(() => {
 
     <header class="intro" data-beat>
       <div class="intro-text">
-        <h1>One pill at a time</h1>
-        <p>
-          Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar.
-          Scroll to look inside and follow a batch through it.
-        </p>
+        <h1>{{ t.heading }}</h1>
+        <p>{{ t.intro }}</p>
         <div class="actions">
-          <a class="button main" :href="withBase('/simulator/')" target="_self"
-            >Open the simulator</a
-          >
-          <a class="button" :href="withBase('/guide/getting-started')">Read the docs</a>
+          <a class="button main" :href="withBase('/simulator/')" target="_self">{{
+            t.openSimulator
+          }}</a>
+          <a class="button" :href="withBase(t.docsLink)">{{ t.readDocs }}</a>
         </div>
         <p class="credit">
-          Machine designed and built by
+          {{ t.builtBy }}
           <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
           <br />
-          The case is drawn from a photo of the real one.
+          {{ t.caseNote }}
         </p>
       </div>
     </header>
 
     <ol>
-      <li v-for="(step, index) in steps" :key="step.title" data-beat>
+      <li v-for="(step, index) in t.steps" :key="step.title" data-beat>
         <div class="step-text">
           <h2>
             <span class="number">{{ index + 1 }}</span>{{ step.title }}
@@ -180,12 +238,11 @@ onBeforeUnmount(() => {
 
   <section class="try" aria-labelledby="try-title">
     <div>
-      <h2 id="try-title">Now run it yourself</h2>
-      <p>
-        The simulator is the real control app, connected to a simulated machine. Run a batch, jam
-        the elevator or press the emergency stop. The app is in Spanish.
-      </p>
-      <a class="button main" :href="withBase('/simulator/')" target="_self">Open the simulator</a>
+      <h2 id="try-title">{{ t.tryTitle }}</h2>
+      <p>{{ t.tryText }}</p>
+      <a class="button main" :href="withBase('/simulator/')" target="_self">{{
+        t.openSimulator
+      }}</a>
     </div>
     <a :href="withBase('/simulator/')" target="_self" tabindex="-1" aria-hidden="true">
       <img :src="withBase('/simulator.png')" alt="" width="1440" height="810" loading="lazy" />

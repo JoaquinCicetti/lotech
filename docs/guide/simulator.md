@@ -1,39 +1,39 @@
-# Using the simulator
+# Uso del simulador
 
-The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol). Like the app, it is in Spanish.
+El <a href="/lotech/simulator/" target="_self">simulador</a> es la misma app que controla la máquina. La única diferencia es a qué está conectada: un modelo del controlador que corre en el navegador y responde a los mismos [comandos serie](../reference/serial-protocol).
 
-## Things to try
+## Qué probar
 
-**Run a batch.** Press **Probar un lote** to process three pills. The bar at the bottom shows the current stage. At the end you can download the same CSV report the desktop app saves.
+**Correr un lote.** Presionar **Probar un lote** para procesar tres pastillas. La barra de abajo muestra la etapa actual. Al final se puede descargar el mismo informe CSV que guarda la app de escritorio.
 
-**Go faster.** Use **2x** or **4x** in the **Simulador** panel.
+**Ir más rápido.** Usar **2x** o **4x** en el panel **Simulador**.
 
-**Open it up.** Under **Cubierta**, choose **Con** (with the cover), **Clara** (see-through) or **Sin** (without it). You can change it at any time, also while a batch is running. The screen on the cover shows the current stage and the pill count, and the ring on its top has the colour of the app's status banner.
+**Abrirla.** En **Cubierta**, elegir **Con**, **Clara** (transparente) o **Sin**. Se puede cambiar en cualquier momento, también con un lote en marcha. La pantalla de la cubierta muestra la etapa actual y la cuenta de pastillas, y el anillo de arriba tiene el color del aviso de estado de la app.
 
-**Use the buttons on the cover.** The blue one starts a batch, pauses it and resumes it. The red one is the machine's emergency button: click it to press it, and again to release it. After that, choose **Restablecer** in the app. Both work with **Con** and **Clara**.
+**Usar los botones de la cubierta.** El azul inicia un lote, lo pausa y lo reanuda. El rojo es el botón de emergencia de la máquina: un clic lo presiona y otro lo suelta. Después, elegir **Restablecer** en la app. Los dos funcionan con **Con** y con **Clara**.
 
-The cover is drawn from a photo of Lotec's real machine, the QC | 20. Its measurements are approximate, and the desktop app does not show it.
+La cubierta está dibujada a partir de una foto de la máquina real de Lotec, la QC | 20. Sus medidas son aproximadas, y la app de escritorio no la muestra.
 
-**Break something.** Under **Provocar un problema**:
+**Romper algo.** En **Provocar un problema**:
 
-| Button | What happens |
+| Botón | Qué pasa |
 | --- | --- |
-| **Botón de emergencia** (emergency button) | Everything stops. Releasing the button is not enough to continue: you also have to press **Restablecer**. |
-| **Trabar el elevador** (jam the elevator) | If the elevator cannot reach its end position in time, the batch stops with an alarm. |
-| **Desconectar la balanza** (unplug the scale) | Weighing times out, and the batch continues without reliable weights and raises an alarm. |
+| **Botón de emergencia** | Todo se detiene. Soltar el botón no alcanza para continuar: también hay que presionar **Restablecer**. |
+| **Trabar el elevador** | Si el elevador no llega a su posición final a tiempo, el lote se detiene con una alarma. |
+| **Desconectar la balanza** | El pesaje se agota por tiempo, y el lote sigue sin pesos confiables y genera una alarma. |
 
-**Drive it by hand.** Switch to **Manual** and hold **Subir** to raise the elevator. The grinder (*Molinillo*) only starts with the elevator at the top. With the elevator at the bottom, hold **Tapa** to push a cap onto the jar.
+**Manejarla a mano.** Pasar a **Manual** y mantener presionado **Subir** para subir el elevador. El **Molinillo** solo arranca con el elevador arriba. Con el elevador abajo, mantener presionado **Tapa** para colocar una tapa en el frasco.
 
-**Change the lights.** Open **Configuración**, then **Luces**, to colour the 30 LEDs inside the base. With the cover on, their light shines out through its openings.
+**Cambiar las luces.** Abrir **Configuración** y luego **Luces** para colorear los 30 LED dentro de la base. Con la cubierta puesta, su luz sale por las aberturas.
 
-**Type commands.** Open **Registro** at the top right and send `STATUS` or `GET:DELAYS`.
+**Escribir comandos.** Abrir **Registro**, arriba a la derecha, y enviar `STATUS` o `GET:DELAYS`.
 
-**Look around.** Choose the free view, the first button in the camera bar, then drag to rotate and scroll to zoom.
+**Mirar alrededor.** Elegir la vista **Libre**, el primer botón de la barra de cámara, y arrastrar para rotar y usar la rueda del mouse para acercar.
 
-## What is simulated
+## Qué se simula
 
-The stages, timings, safety checks, settings and main messages follow the firmware. The physics is simple: the elevator moves at the configured speed, and each pill weighs about one gram with some variation.
+Las etapas, los tiempos, los controles de seguridad, la configuración y los mensajes principales siguen al firmware. La física es simple: el elevador se mueve a la velocidad configurada, y cada pastilla pesa alrededor de un gramo con algo de variación.
 
-It does not model pills getting stuck, motors losing steps or electrical noise. Every weight settles in 0.6 s, and the elevator sensor never fails. Use it to learn the machine, not to choose settings for a real one.
+No modela pastillas trabadas, motores que pierden pasos ni ruido eléctrico. Todo peso se estabiliza en 0,6 s, y el sensor del elevador nunca falla. Sirve para aprender a usar la máquina, no para elegir la configuración de una real.
 
-Settings are kept in your browser. To restore the controller's defaults, send `RESET:SETTINGS` in **Registro** and reconnect. The app still shows the old sensor distances, scale settings and lights. To reset those too, clear this site's data in your browser.
+La configuración se guarda en el navegador. Para volver a los valores por defecto del controlador, enviar `RESET:SETTINGS` en **Registro** y volver a conectar. La app sigue mostrando las distancias del sensor, la configuración de la balanza y las luces anteriores. Para restablecer eso también, borrar los datos de este sitio en el navegador.

@@ -1,86 +1,86 @@
-# Architecture
+# Arquitectura
 
 ```mermaid
 flowchart TD
-  ui["React UI and 3D view<br/>the same in both builds"]
-  subgraph desktop["Desktop app"]
+  ui["Interfaz React y vista 3D<br/>iguales en las dos versiones"]
+  subgraph desktop["App de escritorio"]
     preload["Preload<br/>window.serial, window.file"]
-    main["Electron main process<br/>serialport"]
+    main["Proceso principal de Electron<br/>serialport"]
     preload <-->|IPC| main
   end
-  subgraph web["Browser simulator"]
+  subgraph web["Simulador en el navegador"]
     browser["BrowserSerial"]
-    virtual["VirtualController<br/>simulated firmware"]
+    virtual["VirtualController<br/>firmware simulado"]
     browser <--> virtual
   end
-  subgraph machine["Machine"]
+  subgraph machine["Máquina"]
     mega["Arduino Mega<br/>controller/"]
-    parts["Motors, solenoids,<br/>grinder, sensors"]
+    parts["Motores, solenoides,<br/>molinillo, sensores"]
     mega <--> parts
   end
   ui <--> preload
   ui <--> browser
-  main <-->|"USB, 115200 baud"| mega
+  main <-->|"USB, 115200 baudios"| mega
 ```
 
-The **firmware** owns the machine. It runs the state machine, reads the sensors and enforces the safety checks. The **app** sends commands and shows what the firmware reports.
+El **firmware** es dueño de la máquina. Ejecuta la máquina de estados, lee los sensores y aplica los controles de seguridad. La **app** envía comandos y muestra lo que informa el firmware.
 
-## The seam between them
+## La costura entre los dos
 
-The UI never touches a serial port. It uses two objects:
+La interfaz nunca toca un puerto serie. Usa dos objetos:
 
-- `window.serial`: list, open, write, close, and subscribe to incoming lines
-- `window.file`: save a report
+- `window.serial`: listar, abrir, escribir, cerrar y suscribirse a las líneas entrantes
+- `window.file`: guardar un informe
 
-On the desktop, Electron's preload script provides them and the main process does the work with the `serialport` library. In the browser, `main.web.tsx` provides versions backed by the simulator. Everything above that line is the same code.
+En el escritorio, los provee el script de preload de Electron y el proceso principal hace el trabajo con la biblioteca `serialport`. En el navegador, `main.web.tsx` provee versiones respaldadas por el simulador. Todo lo que está por encima de esa línea es el mismo código.
 
-## The app
+## La app
 
-| Path in `app/src/` | Contents |
+| Ruta en `app/src/` | Contenido |
 | --- | --- |
-| `main/` | Electron main process: serial port, save dialog, window |
-| `preload/` | Exposes `window.serial` and `window.file` |
-| `renderer/src/serial/` | Parses incoming lines and builds commands |
-| `renderer/src/machine/` | What the machine is doing, which controls are allowed, alarms, and actions with several steps |
-| `renderer/src/store/` | [Zustand stores](../adr/004-app-state): connection, machine state, settings, pill records, alarms, interface |
-| `renderer/src/components/` | Panels and controls |
-| `renderer/src/components/3d/` | The 3D scene and its animation, with React Three Fiber |
-| `renderer/src/simulator/` | The simulated controller, used only by the web build |
+| `main/` | Proceso principal de Electron: puerto serie, diálogo de guardado, ventana |
+| `preload/` | Expone `window.serial` y `window.file` |
+| `renderer/src/serial/` | Interpreta las líneas entrantes y arma los comandos |
+| `renderer/src/machine/` | Qué está haciendo la máquina, qué controles se permiten, alarmas y acciones de varios pasos |
+| `renderer/src/store/` | [Stores de Zustand](../adr/004-app-state): conexión, estado de la máquina, configuración, registros de pastillas, alarmas, interfaz |
+| `renderer/src/components/` | Paneles y controles |
+| `renderer/src/components/3d/` | La escena 3D y su animación, con React Three Fiber |
+| `renderer/src/simulator/` | El controlador simulado, usado solo por la versión web |
 
-### From the machine to the screen and back
+### De la máquina a la pantalla y de vuelta
 
 ```mermaid
 flowchart TD
-  port["Serial port"] -->|"serial:data, one line"| hook["useSerialConnection"]
-  hook --> reports["machineReports.ts<br/>mode, stage, stops, alarms"]
-  hook --> parser["parser.ts<br/>sensors, parts, settings"]
+  port["Puerto serie"] -->|"serial:data, una línea"| hook["useSerialConnection"]
+  hook --> reports["machineReports.ts<br/>modo, etapa, paradas, alarmas"]
+  hook --> parser["parser.ts<br/>sensores, partes, configuración"]
   reports --> stores[("Stores")]
   parser --> stores
-  stores --> status["status.ts<br/>status and permissions"]
-  stores --> scene["3D scene"]
-  status --> panels["Panels and buttons"]
-  panels -->|click| commands["actions.ts<br/>serialCommands.ts"]
+  stores --> status["status.ts<br/>estado y permisos"]
+  stores --> scene["Escena 3D"]
+  status --> panels["Paneles y botones"]
+  panels -->|clic| commands["actions.ts<br/>serialCommands.ts"]
   commands -->|"serial:write"| port
 ```
 
-A click does not change what the screen says about the machine. It sends a command, and the screen changes when the controller reports back. The exceptions are a stop and a start, which show as pending and raise an alarm if the controller does not confirm them within 1.5 and 3 seconds. Settings are different: the panel shows a new value at once, even if the controller did not get it.
+Un clic no cambia lo que la pantalla dice sobre la máquina. Envía un comando, y la pantalla cambia cuando el controlador responde. Las excepciones son una parada y un inicio, que se muestran como pendientes y generan una alarma si el controlador no los confirma dentro de 1,5 y 3 segundos. La configuración es distinta: el panel muestra un valor nuevo de inmediato, aunque el controlador no lo haya recibido.
 
-If nothing arrives for 7 seconds, the app treats the connection as lost. The controller sends a heartbeat every 5.
+Si no llega nada durante 7 segundos, la app da la conexión por perdida. El controlador envía un latido cada 5.
 
-### IPC channels
+### Canales IPC
 
-| Channel | Direction | Purpose |
+| Canal | Dirección | Propósito |
 | --- | --- | --- |
-| `serial:list` | UI → main | Lists ports |
-| `serial:open` | UI → main | Opens a port, closing it first if it was open. Fails if it cannot be opened. |
-| `serial:write` | UI → main | Sends a command. Fails if it cannot be written. |
-| `serial:close` | UI → main | Closes a port |
-| `file:saveDialog` | UI → main | Asks where to save a report, and saves it |
-| `serial:data` | main → UI | One line from the controller |
-| `serial:error` | main → UI | A port error, or an unplugged cable |
+| `serial:list` | UI → main | Lista los puertos |
+| `serial:open` | UI → main | Abre un puerto, cerrándolo antes si estaba abierto. Falla si no se puede abrir. |
+| `serial:write` | UI → main | Envía un comando. Falla si no se puede escribir. |
+| `serial:close` | UI → main | Cierra un puerto |
+| `file:saveDialog` | UI → main | Pregunta dónde guardar un informe, y lo guarda |
+| `serial:data` | main → UI | Una línea del controlador |
+| `serial:error` | main → UI | Un error del puerto, o un cable desconectado |
 
-## The simulator
+## El simulador
 
-`VirtualController` is a TypeScript port of the firmware's visible behaviour. It takes command lines in and gives lines out, and has no clock of its own. `BrowserSerial` moves its time forward, which is how the speed control works and why the tests run whole batches in milliseconds.
+`VirtualController` es una versión en TypeScript del comportamiento visible del firmware. Recibe líneas de comando y devuelve líneas, y no tiene reloj propio. `BrowserSerial` hace avanzar su tiempo, y así funciona el control de velocidad y por eso las pruebas corren lotes completos en milisegundos.
 
-The tests pass its output through the app's real parser. **If you change the firmware's messages or stages, change `VirtualController` too.** Nothing checks it against the C++ code automatically.
+Las pruebas pasan su salida por el intérprete real de la app. **Si se cambian los mensajes o las etapas del firmware, hay que cambiar también `VirtualController`.** Nada lo compara automáticamente con el código C++.

@@ -1,72 +1,72 @@
-# Getting started
+# Primeros pasos
 
-## In the browser
+## En el navegador
 
-Open the <a href="/lotech/simulator/" target="_self">simulator</a> and press **Probar un lote** (run a demo batch). There is nothing to install. See [Using the simulator](./simulator) for what else you can do there.
+Abrir el <a href="/lotech/simulator/" target="_self">simulador</a> y presionar **Probar un lote**. No hay nada que instalar. En [Uso del simulador](./simulator) se explica qué más se puede hacer ahí.
 
-## With the machine
+## Con la máquina
 
-You need Windows 10 or later, a free USB port, and the machine's Arduino Mega 2560 with the [firmware](../reference/firmware) loaded.
+Se necesita Windows 10 o posterior, un puerto USB libre y el Arduino Mega 2560 de la máquina con el [firmware](../reference/firmware) cargado.
 
-1. Download the latest `Lotech-…-setup-x64.exe` from [Releases](https://github.com/JoaquinCicetti/lotech/releases) and run it.
-2. Connect the Arduino by USB.
-3. Open Lotech, choose the Arduino's port and press **Conectar**.
+1. Descargar el último `Lotech-…-setup-x64.exe` desde [Releases](https://github.com/JoaquinCicetti/lotech/releases) y ejecutarlo.
+2. Conectar el Arduino por USB.
+3. Abrir Lotech, elegir el puerto del Arduino y presionar **Conectar**.
 
-The app is in Spanish. On connecting it asks the controller for its mode and stage, and shows those.
+Al conectarse, la app le pide al controlador su modo y su etapa, y los muestra.
 
-::: warning Do not connect during a batch
-Opening the port can restart the Arduino, which loses the batch. On macOS and Linux it normally does. On Windows the app tries to avoid it.
+::: warning No conectar durante un lote
+Abrir el puerto puede reiniciar el Arduino, y con eso se pierde el lote. En macOS y Linux normalmente lo reinicia. En Windows la app intenta evitarlo.
 :::
 
-### Run a batch
+### Correr un lote
 
-1. Load pills in the dosing wheel and put an empty jar on the elevator.
-2. Switch to **Auto** and press **Iniciar lote**.
-3. Enter the batch number and the number of pills, and confirm that you have checked the machine. It starts moving as soon as you press **Iniciar lote** again.
-4. When it finishes, the app asks where to save a CSV report with a weight for every pill. These are the scale's readings, see [Weights](./troubleshooting#weights).
-5. Remove the jar and press **Restablecer** before the next batch.
+1. Cargar pastillas en la rueda dosificadora y poner un frasco vacío en el elevador.
+2. Pasar a **Auto** y presionar **Iniciar lote**.
+3. Ingresar el número de lote y la cantidad de pastillas, y confirmar que se revisó la máquina. Empieza a moverse apenas se presiona **Iniciar lote** otra vez.
+4. Al terminar, la app pregunta dónde guardar un informe CSV con el peso de cada pastilla. Son las lecturas de la balanza, ver [Pesos](./troubleshooting#pesos).
+5. Retirar el frasco y presionar **Restablecer** antes del próximo lote.
 
-A batch can have up to 64 pills. You can export the current batch at any time, and the last one after it ends.
+Un lote puede tener hasta 64 pastillas. El lote actual se puede exportar en cualquier momento, y el último después de que termina.
 
-### Interrupt a batch
+### Interrumpir un lote
 
-- **Pausar** stops everything. **Reanudar** moves the machine at once and repeats the current stage.
-- **Cancelar lote** ends the batch and offers to save what was recorded.
-- Switching to **Manual** pauses the batch. When you go back to **Auto**, choose whether to discard it or return to it, still paused.
+- **Pausar** detiene todo. **Reanudar** mueve la máquina de inmediato y repite la etapa actual.
+- **Cancelar lote** termina el lote y ofrece guardar lo que se registró.
+- Pasar a **Manual** pausa el lote. Al volver a **Auto**, se elige si descartarlo o volver a él, todavía en pausa.
 
-### Read the screen
+### Leer la pantalla
 
-- **The bar at the top** always says what the machine is doing and what to do next. Red means danger or a stop, amber means something is not normal, and blue means it is your turn.
-- **Alarms**: the newest one stays under that bar until you press **Reconocer**, except while the bar itself is red. **Alarmas** keeps the history.
-- **The readings on the right** are replaced by dashes when the connection is lost, so old values are never shown as current.
-- **Settings** are locked while a batch is running.
+- **La barra de arriba** siempre dice qué está haciendo la máquina y qué hacer después. Rojo significa peligro o una parada, ámbar que algo no es normal, y azul que es el turno del operador.
+- **Alarmas**: la más reciente queda debajo de esa barra hasta presionar **Reconocer**, salvo mientras la barra misma está en rojo. **Alarmas** guarda el historial.
+- **Las lecturas de la derecha** se reemplazan por guiones cuando se pierde la conexión, para que nunca se muestren valores viejos como actuales.
+- **Configuración** queda bloqueada mientras corre un lote.
 
-### Stop the machine
+### Detener la máquina
 
-**PARAR TODO** is always at the bottom right, even when a dialog is open. It depends on the computer and the USB cable, so it is not an emergency stop. In an emergency, use the button on the machine.
+**PARAR TODO** está siempre abajo a la derecha, incluso con un diálogo abierto. Depende de la computadora y del cable USB, así que no es una parada de emergencia. En una emergencia, usar el botón de la máquina.
 
-After a stop, press **Restablecer**. This does not move the machine, and the stopped batch cannot be continued.
+Después de una parada, presionar **Restablecer**. Esto no mueve la máquina, y el lote detenido no se puede continuar.
 
-### Move parts by hand
+### Mover partes a mano
 
-In **Manual**, buttons marked ● move a part only while you hold them, as long as the cable is connected. The grinder stays on until you turn it off, it reaches its maximum running time (30 s by default), or the elevator leaves the top. Turning the protections off asks for confirmation and shows a warning until they are back on.
+En **Manual**, los botones marcados con ● mueven una parte solo mientras se mantienen presionados, siempre que el cable esté conectado. El molinillo sigue encendido hasta que se lo apaga, llega a su tiempo máximo de funcionamiento (30 s por defecto) o el elevador deja de estar arriba. Desactivar las protecciones pide confirmación y muestra un aviso hasta que se vuelven a activar.
 
-## From source
+## Desde el código fuente
 
-You need Node.js 22 and pnpm 10.
+Se necesita Node.js 22 y pnpm 10.
 
 ```bash
 git clone https://github.com/JoaquinCicetti/lotech.git
 cd lotech/app
 pnpm install
-pnpm dev:web   # simulator in the browser
-pnpm dev       # desktop app, for real hardware
+pnpm dev:web   # simulador en el navegador
+pnpm dev       # app de escritorio, para el hardware real
 ```
 
-| Command | What it does |
+| Comando | Qué hace |
 | --- | --- |
-| `pnpm test` | Tests the simulated controller, and what the app shows and allows |
-| `pnpm typecheck` | Checks types |
-| `pnpm lint` | Runs ESLint |
-| `pnpm build:web` | Builds the simulator into `dist-web/` |
-| `pnpm build:win`, `build:mac`, `build:linux` | Builds a desktop installer. The Windows one needs Visual Studio 2022 and Python 3.11, because it compiles the serial port module. |
+| `pnpm test` | Prueba el controlador simulado, y lo que la app muestra y permite |
+| `pnpm typecheck` | Verifica los tipos |
+| `pnpm lint` | Corre ESLint |
+| `pnpm build:web` | Genera el simulador en `dist-web/` |
+| `pnpm build:win`, `build:mac`, `build:linux` | Genera un instalador de escritorio. El de Windows necesita Visual Studio 2022 y Python 3.11, porque compila el módulo del puerto serie. |

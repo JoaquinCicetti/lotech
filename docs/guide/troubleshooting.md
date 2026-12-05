@@ -1,64 +1,64 @@
-# Troubleshooting
+# Solución de problemas
 
-## The machine stopped
+## La máquina se detuvo
 
 ```mermaid
 flowchart LR
-  look{"What does<br/>the bar at the<br/>top say?"}
-  look -->|"Sin comunicación con la máquina"| link["It may still be moving.<br/>To stop it, use the<br/>button on the machine.<br/>Check the USB cable,<br/>then press Reconectar."]
-  look -->|"Parada sin confirmar"| unconfirmed["Use the button<br/>on the machine. Keep away<br/>until everything is still,<br/>then press PARAR TODO<br/>and look at the bar again."]
-  look -->|"Máquina detenida"| stopped{"Is the emergency<br/>button pressed?"}
-  stopped -->|yes| release["Fix the cause<br/>and release it"]
+  look{"¿Qué dice<br/>la barra<br/>de arriba?"}
+  look -->|"Sin comunicación con la máquina"| link["Puede seguir moviéndose.<br/>Para detenerla, usar el<br/>botón de la máquina.<br/>Revisar el cable USB<br/>y presionar Reconectar."]
+  look -->|"Parada sin confirmar"| unconfirmed["Usar el botón<br/>de la máquina. Mantenerse lejos<br/>hasta que todo esté quieto,<br/>luego presionar PARAR TODO<br/>y volver a mirar la barra."]
+  look -->|"Máquina detenida"| stopped{"¿Está presionado<br/>el botón de emergencia?"}
+  stopped -->|sí| release["Resolver la causa<br/>y soltarlo"]
   stopped -->|no| reset
-  release --> reset["Press Restablecer.<br/>The batch ends and nothing moves."]
-  look -->|"An elevator fault"| fault["Look for something<br/>jammed. Check that the<br/>jar sits properly."]
+  release --> reset["Presionar Restablecer.<br/>El lote termina y nada se mueve."]
+  look -->|"Una falla del elevador"| fault["Buscar algo<br/>trabado. Comprobar que el<br/>frasco esté bien apoyado."]
   fault --> reset
-  look -->|"Lote en pausa"| paused["Press Reanudar to go on,<br/>or Cancelar lote"]
-  look -->|"Lote terminado"| done["Remove the jar"]
+  look -->|"Lote en pausa"| paused["Presionar Reanudar para seguir,<br/>o Cancelar lote"]
+  look -->|"Lote terminado"| done["Retirar el frasco"]
   done --> reset
 ```
 
-## Common problems
+## Problemas comunes
 
-| Problem | What to check |
+| Problema | Qué revisar |
 | --- | --- |
-| The Arduino is not in the port list | Try another USB cable, since some only carry power. Clone boards may need the CH340 driver. The list updates by itself. |
-| Connected, but nothing arrives | The firmware uses 115200 baud. Close any other program using the port, such as a serial monitor. |
-| **Iniciar lote** is disabled | Read the bar at the top. After a finished batch, a fault or a stop, press **Restablecer** first. |
-| **Restablecer** is disabled after a stop | The emergency button on the machine is still pressed, so release it. Or the bar says *Parada sin confirmar*: once everything is still, press **PARAR TODO** again. |
-| *Sin comunicación con la máquina* | The machine may still be moving. Use the button on the machine if you need to stop it, then check the USB cable and press **Reconectar**. Reconnecting can restart the Arduino, which loses the batch. |
-| *El elevador no llegó arriba* or *abajo* | The elevator did not reach its end position in time. Look for something blocking it, then check the speed, the time limit and the sensor positions in **Configuración**, under **Elevador**. |
-| The grinder will not start, or turns itself off | The elevator must be at the top, and stay there. The grinder also turns off at its maximum running time, 30 s by default. |
-| *No se pudo pesar una pastilla* | The weight did not settle in time. The batch goes on. With the current firmware this [probably appears for every pill](../reference/firmware#known-issues). |
-| *El controlador se reinició durante un lote* | The Arduino lost power or was reset, and the batch is lost. Check its power supply and the USB cable. |
-| Weights are wrong | Calibrate the scale, see [Weights](#weights). |
-| A motor does not turn | Check the 12 V supply, the driver wiring and the driver's current limit. |
-| *La máquina no arrancó* after a pause or an emergency | Older firmware did not clear a pause on reset. Restart the Arduino, and [load the current firmware](../reference/firmware). |
-| The wheel turns too far or too little | In **Configuración**, under **Rueda dosificadora**, set **Compartimentos de la rueda**. A board set up by older firmware may have lost it. |
-| The simulator shows no 3D view | WebGL is off or unavailable in your browser. The controls still work. |
+| El Arduino no aparece en la lista de puertos | Probar otro cable USB, porque algunos solo llevan alimentación. Las placas clon pueden necesitar el driver CH340. La lista se actualiza sola. |
+| Conectado, pero no llega nada | El firmware usa 115200 baudios. Cerrar cualquier otro programa que use el puerto, como un monitor serie. |
+| **Iniciar lote** está deshabilitado | Leer la barra de arriba. Después de un lote terminado, una falla o una parada, presionar primero **Restablecer**. |
+| **Restablecer** está deshabilitado después de una parada | El botón de emergencia de la máquina sigue presionado: soltarlo. O la barra dice *Parada sin confirmar*: cuando todo esté quieto, presionar **PARAR TODO** otra vez. |
+| *Sin comunicación con la máquina* | La máquina puede seguir moviéndose. Si hace falta detenerla, usar el botón de la máquina, después revisar el cable USB y presionar **Reconectar**. Reconectar puede reiniciar el Arduino, y con eso se pierde el lote. |
+| *El elevador no llegó arriba* o *abajo* | El elevador no llegó a su posición final a tiempo. Buscar algo que lo bloquee, y después revisar la velocidad, el tiempo límite y las posiciones del sensor en **Configuración**, en **Elevador**. |
+| El molinillo no arranca, o se apaga solo | El elevador tiene que estar arriba, y quedarse ahí. El molinillo también se apaga al llegar a su tiempo máximo de funcionamiento, 30 s por defecto. |
+| *No se pudo pesar una pastilla* | El peso no se estabilizó a tiempo. El lote sigue. Con el firmware actual esto [probablemente aparece en cada pastilla](../reference/firmware#problemas-conocidos). |
+| *El controlador se reinició durante un lote* | El Arduino se quedó sin alimentación o se reinició, y el lote se perdió. Revisar su fuente y el cable USB. |
+| Los pesos son incorrectos | Calibrar la balanza, ver [Pesos](#pesos). |
+| Un motor no gira | Revisar la fuente de 12 V, el cableado del driver y el límite de corriente del driver. |
+| *La máquina no arrancó* después de una pausa o una emergencia | Un firmware anterior no borraba la pausa al restablecer. Reiniciar el Arduino y [cargar el firmware actual](../reference/firmware). |
+| La rueda gira de más o de menos | En **Configuración**, en **Rueda dosificadora**, ajustar **Compartimentos de la rueda**. Una placa configurada con un firmware anterior puede haber perdido ese valor. |
+| El simulador no muestra la vista 3D | WebGL está desactivado o no está disponible en el navegador. Los controles igual funcionan. |
 
-## Weights
+## Pesos
 
-The weight on the screen and in the CSV report is the scale's reading, in grams, as the controller sends it. The app does not change it. For each pill, the report keeps the average of the readings taken while it was weighed, without the highest and lowest tenth when there are more than 10.
+El peso en la pantalla y en el informe CSV es la lectura de la balanza, en gramos, tal como la envía el controlador. La app no la modifica. Para cada pastilla, el informe guarda el promedio de las lecturas tomadas mientras se pesaba, sin el décimo más alto ni el más bajo cuando hay más de 10.
 
-Two settings in **Configuración**, under **Balanza**, act on the reading inside the controller:
+Dos ajustes de **Configuración**, en **Balanza**, actúan sobre la lectura dentro del controlador:
 
-- **Calibration factor** turns the load cell's signal into grams.
-- **Cambio mínimo** ignores changes smaller than this, 0.05 g by default. Lower it for light pills.
+- **Factor de calibración** convierte la señal de la celda de carga en gramos.
+- **Cambio mínimo** ignora los cambios menores a este valor, 0,05 g por defecto. Conviene bajarlo para pastillas livianas.
 
-An empty slot shows as about 0 g, and two pills at once as about twice the weight, so the report shows both.
+Un compartimento vacío aparece como unos 0 g, y dos pastillas juntas como aproximadamente el doble del peso, así que el informe muestra los dos casos.
 
-To calibrate the scale:
+Para calibrar la balanza:
 
-1. Make sure the controller uses the factor on the screen. In **Configuración**, under **Balanza**, change it to another value and back, which sends it.
-2. With the scale empty, switch to **Manual** and press **Poner en cero**.
-3. Put on something whose weight you know.
-4. Read the weight on the screen, or the latest `WEIGHT:` line in **Registro**.
-5. Set the calibration factor to *current factor × weight read ÷ real weight*.
-6. Check that the weight is now right.
+1. Asegurarse de que el controlador use el factor de la pantalla. En **Configuración**, en **Balanza**, cambiarlo a otro valor y volver al original, lo que lo envía.
+2. Con la balanza vacía, pasar a **Manual** y presionar **Poner en cero**.
+3. Poner algo de peso conocido.
+4. Leer el peso en la pantalla, o la última línea `WEIGHT:` en **Registro**.
+5. Fijar el factor de calibración en *factor actual × peso leído ÷ peso real*.
+6. Comprobar que ahora el peso sea correcto.
 
-For example, if the factor is 2280 and 20 g reads as 19 g, the new factor is 2280 × 19 ÷ 20 = 2166.
+Por ejemplo, si el factor es 2280 y 20 g se leen como 19 g, el nuevo factor es 2280 × 19 ÷ 20 = 2166.
 
-The controller has no command to read back the calibration or the sensor distances. Another computer may show different values. The calibration factor is sent together with the smallest change, and the two sensor distances are sent together, so changing one also overwrites its partner.
+El controlador no tiene un comando para leer la calibración ni las distancias del sensor. Otra computadora puede mostrar valores distintos. El factor de calibración se envía junto con el cambio mínimo, y las dos distancias del sensor se envían juntas, así que cambiar uno también sobrescribe su par.
 
-Still stuck? [Open an issue](https://github.com/JoaquinCicetti/lotech/issues) with the app version and the last lines from **Registro** (top right).
+¿Sigue sin resolverse? [Abrir un issue](https://github.com/JoaquinCicetti/lotech/issues) con la versión de la app y las últimas líneas de **Registro** (arriba a la derecha).

@@ -1,23 +1,23 @@
-# ADR-001: System architecture
+# ADR-001: Arquitectura del sistema
 
-**Status:** accepted. Translated from Spanish.
+**Estado:** aceptada.
 
-## Context
+## Contexto
 
-The machine has to take a batch of pills from loading to a closed jar, weigh each pill, and let an operator watch and control the process. The operators are not programmers.
+La máquina tiene que llevar un lote de pastillas desde la carga hasta un frasco cerrado, pesar cada pastilla y permitir que un operador observe y controle el proceso. Los operadores no son programadores.
 
-## Decision
+## Decisión
 
-Split the system in two:
+Dividir el sistema en dos:
 
-- **An Arduino controller** handles everything that depends on timing or safety: motors, solenoids, sensors and emergency stops.
-- **A desktop app** handles everything the operator sees: live status, controls, records and reports.
+- **Un controlador Arduino** se ocupa de todo lo que depende de los tiempos o de la seguridad: motores, solenoides, sensores y paradas de emergencia.
+- **Una app de escritorio** se ocupa de todo lo que ve el operador: estado en vivo, controles, registros e informes.
 
-They talk over USB serial.
+Se comunican por serie a través de USB.
 
-## Consequences
+## Consecuencias
 
-- The machine's behaviour does not depend on the computer keeping up.
-- Each side can be developed and tested without the other. The online simulator relies on this.
-- There are two codebases, and a protocol between them that has to be kept in step.
-- The system depends on the USB connection.
+- El comportamiento de la máquina no depende de que la computadora responda a tiempo.
+- Cada lado se puede desarrollar y probar sin el otro. El simulador en línea se basa en esto.
+- Hay dos bases de código, y un protocolo entre ellas que hay que mantener sincronizado.
+- El sistema depende de la conexión USB.

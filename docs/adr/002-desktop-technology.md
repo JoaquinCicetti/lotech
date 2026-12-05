@@ -1,27 +1,27 @@
-# ADR-002: Desktop technology
+# ADR-002: Tecnología de escritorio
 
-**Status:** accepted. Translated from Spanish, and corrected to describe what was built.
+**Estado:** aceptada. Corregida para describir lo que se construyó.
 
-## Context
+## Contexto
 
-The app has to run on Windows and macOS, use a serial port, show live data and be comfortable for non-technical operators.
+La app tiene que funcionar en Windows y macOS, usar un puerto serie, mostrar datos en vivo y ser cómoda para operadores sin formación técnica.
 
-## Options
+## Opciones
 
-| Option | For | Against |
+| Opción | A favor | En contra |
 | --- | --- | --- |
-| **Electron + React** | Mature, well documented, proven `serialport` library | Large download, more memory |
-| Tauri + React | Small and fast | Newer, needs Rust, less serial documentation |
-| Next.js + Capacitor | Familiar | Aimed at mobile, limited serial support |
+| **Electron + React** | Madura, bien documentada, biblioteca `serialport` probada | Descarga grande, más memoria |
+| Tauri + React | Pequeña y rápida | Más nueva, necesita Rust, menos documentación sobre puerto serie |
+| Next.js + Capacitor | Conocida | Pensada para móviles, soporte serie limitado |
 
-## Decision
+## Decisión
 
-Electron and React with TypeScript, built with electron-vite. The UI uses Tailwind CSS and shadcn/ui components, Zustand for state, and React Three Fiber for the 3D view.
+Electron y React con TypeScript, compilada con electron-vite. La interfaz usa Tailwind CSS y componentes de shadcn/ui, Zustand para el estado y React Three Fiber para la vista 3D.
 
-Settings and the batch in progress are kept in the browser's local storage, and finished batches are exported as CSV. The original record mentioned a SQLite database and a JSON protocol. Neither was built.
+La configuración y el lote en curso se guardan en el almacenamiento local del navegador, y los lotes terminados se exportan como CSV. El registro original mencionaba una base de datos SQLite y un protocolo JSON. Ninguno de los dos se construyó.
 
-## Consequences
+## Consecuencias
 
-- Development was quick and serial communication has been reliable.
-- The installer is around 100 MB, which is acceptable on a dedicated computer.
-- The UI is an ordinary web page, so it could later be published as an online simulator.
+- El desarrollo fue rápido y la comunicación serie ha sido confiable.
+- El instalador pesa unos 100 MB, lo que es aceptable en una computadora dedicada.
+- La interfaz es una página web común, así que más adelante se pudo publicar como simulador en línea.

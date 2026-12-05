@@ -1,24 +1,24 @@
-# ADR-003: Controller logic
+# ADR-003: Lógica del controlador
 
-**Status:** accepted. Translated from Spanish.
+**Estado:** aceptada.
 
-## Context
+## Contexto
 
-The controller has to follow the physical process step by step. The logic should be predictable, and easy to follow in both the firmware and the app.
+El controlador tiene que seguir el proceso físico paso a paso. La lógica debe ser predecible y fácil de seguir tanto en el firmware como en la app.
 
-## Decision
+## Decisión
 
-Use a finite state machine with one state per physical stage, numbered 0 to 8, written as a `switch` statement. Each state has actions on entry and a condition to leave: a sensor, a timer, or both. All times can be changed from the app.
+Usar una máquina de estados finitos con un estado por etapa física, numerados de 0 a 8, escrita como una sentencia `switch`. Cada estado tiene acciones al entrar y una condición para salir: un sensor, un temporizador o ambos. Todos los tiempos se pueden cambiar desde la app.
 
-[How the machine works](../guide/how-it-works) describes the stages. The implementation adds an `ERROR` state for when the elevator does not arrive.
+[Cómo funciona la máquina](../guide/how-it-works) describe las etapas. La implementación agrega un estado `ERROR` para cuando el elevador no llega.
 
-## Alternatives
+## Alternativas
 
-- **Generic states** such as `IDLE` and `RUNNING`: more abstract, but further from what the machine is doing.
-- **A plain sequence with no states**: quick to write, hard to debug and extend.
+- **Estados genéricos** como `IDLE` y `RUNNING`: más abstractos, pero más lejos de lo que hace la máquina.
+- **Una secuencia simple sin estados**: rápida de escribir, difícil de depurar y de ampliar.
 
-## Consequences
+## Consecuencias
 
-- What the code is doing matches what you can see the machine doing.
-- It is easy to simulate.
-- There are more states, and the times need tuning.
+- Lo que hace el código coincide con lo que se ve hacer a la máquina.
+- Es fácil de simular.
+- Hay más estados, y los tiempos necesitan ajuste.

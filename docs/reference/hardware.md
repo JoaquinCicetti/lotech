@@ -1,68 +1,68 @@
-# Hardware and wiring
+# Hardware y cableado
 
-The machine was designed and built by [Lotec](https://www.instagram.com/lotec.t4/). The design is their intellectual property, so please ask them before you copy or build it.
+La máquina fue diseñada y construida por [Lotec](https://www.instagram.com/lotec.t4/). El diseño es propiedad intelectual de ellos, así que hay que consultarles antes de copiarla o construirla.
 
 ::: danger
-The grinder uses mains voltage. Have that part wired or checked by someone qualified, and unplug the machine before opening it.
+El molinillo usa tensión de red. Esa parte la tiene que cablear o revisar una persona calificada, y hay que desenchufar la máquina antes de abrirla.
 :::
 
-## Main parts
+## Partes principales
 
-| Part | Used for |
+| Parte | Uso |
 | --- | --- |
-| Arduino Mega 2560 | Controller |
-| 2 NEMA 17 stepper motors with TMC2208 drivers | Elevator and dosing wheel |
-| AC motor and relay module | Grinder |
-| 2 solenoids (12 V) with MOSFETs | Moving the pill and pressing the cap |
-| Load cell with HX711 amplifier | Weighing |
-| VL53L0X distance sensor | Elevator position. It is mounted above, so a *smaller* distance means higher. |
-| 0.96" OLED, 128×64, SPI | Status display |
-| WS2812B strip, 30 LEDs | Lighting |
-| 12 V 6 A supply and LM2596 converter | Power |
+| Arduino Mega 2560 | Controlador |
+| 2 motores paso a paso NEMA 17 con drivers TMC2208 | Elevador y rueda dosificadora |
+| Motor de CA y módulo de relé | Molinillo |
+| 2 solenoides (12 V) con MOSFET | Mover la pastilla y presionar la tapa |
+| Celda de carga con amplificador HX711 | Pesaje |
+| Sensor de distancia VL53L0X | Posición del elevador. Está montado arriba, así que una distancia *menor* significa más alto. |
+| OLED de 0,96", 128×64, SPI | Pantalla de estado |
+| Tira WS2812B, 30 LED | Iluminación |
+| Fuente de 12 V 6 A y convertidor LM2596 | Alimentación |
 
-## Pins
+## Pines
 
-Pins are defined in [`controller/src/config.h`](https://github.com/JoaquinCicetti/lotech/blob/main/controller/src/config.h), except the I²C and SPI pins, which are fixed by the board.
+Los pines están definidos en [`controller/src/config.h`](https://github.com/JoaquinCicetti/lotech/blob/main/controller/src/config.h), salvo los de I²C y SPI, que los fija la placa.
 
-| Pin | Connects to |
+| Pin | Se conecta a |
 | --- | --- |
-| 3, 2 | Elevator driver STEP, DIR |
-| 7, 6 | Reserved for the elevator driver's MS1, MS2. Not used, see [Motors](#motors). |
-| 5, 4 | Dosing driver STEP, DIR |
-| 9, 8 | Reserved for the dosing driver's MS1, MS2. Not used. |
-| 10 | Transfer solenoid |
-| 11 | Cap solenoid |
-| 12 | Grinder relay |
-| A0, A1 | HX711 DATA, SCK |
-| 20, 21 | VL53L0X SDA, SCL |
-| 22 | Start button. It is reported to the app but does not start a batch. |
-| 23 | Emergency button |
-| 24, 25 | Reserved for jar and pill sensors |
-| 30, 31, 32 | OLED DC, CS, RESET |
-| 51, 52 | OLED MOSI, SCK |
-| 40 | LED strip data |
+| 3, 2 | STEP, DIR del driver del elevador |
+| 7, 6 | Reservados para MS1, MS2 del driver del elevador. No se usan, ver [Motores](#motores). |
+| 5, 4 | STEP, DIR del driver de dosificación |
+| 9, 8 | Reservados para MS1, MS2 del driver de dosificación. No se usan. |
+| 10 | Solenoide de traspaso |
+| 11 | Solenoide de la tapa |
+| 12 | Relé del molinillo |
+| A0, A1 | DATA, SCK del HX711 |
+| 20, 21 | SDA, SCL del VL53L0X |
+| 22 | Botón de inicio. Se informa a la app pero no inicia un lote. |
+| 23 | Botón de emergencia |
+| 24, 25 | Reservados para sensores de frasco y de pastilla |
+| 30, 31, 32 | DC, CS, RESET del OLED |
+| 51, 52 | MOSI, SCK del OLED |
+| 40 | Datos de la tira LED |
 
-Buttons connect the pin to ground when pressed. The relay and both solenoids are on when their pin is `HIGH`.
+Los botones conectan el pin a masa al presionarlos. El relé y los dos solenoides se encienden cuando su pin está en `HIGH`.
 
 ```mermaid
 flowchart LR
-  subgraph inputs["Inputs"]
-    hx["HX711 and load cell"]
-    tof["VL53L0X distance sensor"]
-    start["Start button"]
-    stop["Emergency button"]
+  subgraph inputs["Entradas"]
+    hx["HX711 y celda de carga"]
+    tof["Sensor de distancia VL53L0X"]
+    start["Botón de inicio"]
+    stop["Botón de emergencia"]
   end
   mega["Arduino<br/>Mega 2560"]
-  subgraph outputs["Outputs"]
-    elev["TMC2208 → elevator motor"]
-    dose["TMC2208 → dosing motor"]
-    transfer["MOSFET → transfer solenoid"]
-    cap["MOSFET → cap solenoid"]
-    relay["Relay → grinder"]
+  subgraph outputs["Salidas"]
+    elev["TMC2208 → motor del elevador"]
+    dose["TMC2208 → motor de dosificación"]
+    transfer["MOSFET → solenoide de traspaso"]
+    cap["MOSFET → solenoide de la tapa"]
+    relay["Relé → molinillo"]
     oled["OLED"]
-    leds["LED strip"]
+    leds["Tira LED"]
   end
-  hx -->|"A0 data, A1 clock"| mega
+  hx -->|"A0 datos, A1 reloj"| mega
   tof -->|"20 SDA, 21 SCL"| mega
   start -->|22| mega
   stop -->|23| mega
@@ -75,74 +75,74 @@ flowchart LR
   mega -->|40| leds
 ```
 
-This diagram comes from the firmware's pin definitions. Check it against the machine before you rely on it.
+Este diagrama sale de las definiciones de pines del firmware. Hay que compararlo con la máquina antes de confiar en él.
 
-::: danger Check the relay module
-Some relay modules turn on when their input is `LOW`. With one of those, the grinder would start a few seconds after power-up, and every stop would turn it on instead of off. Test it with the grinder unplugged.
+::: danger Revisar el módulo de relé
+Algunos módulos de relé se activan cuando su entrada está en `LOW`. Con uno de esos, el molinillo arrancaría unos segundos después de encender, y cada parada lo encendería en vez de apagarlo. Probarlo con el molinillo desenchufado.
 :::
 
-## Emergency stop
+## Parada de emergencia
 
-::: danger Required
-The emergency button must cut the power to everything that moves. Today the firmware only reads it as an input, so a broken wire, a loose connector or a hung program would make it do nothing, while the grinder keeps running.
+::: danger Obligatorio
+El botón de emergencia tiene que cortar la alimentación de todo lo que se mueve. Hoy el firmware solo lo lee como una entrada, así que un cable cortado, un conector flojo o un programa colgado harían que no hiciera nada, mientras el molinillo sigue funcionando.
 :::
 
-Wire it like this. It is a recommendation from reading the code, not a description of the machine as built. Have it checked by someone qualified.
+Cablearlo así. Es una recomendación surgida de leer el código, no una descripción de la máquina tal como está construida. Que lo revise una persona calificada.
 
-- Use a latching mushroom button with **two normally closed contacts**, so that a broken wire has the same effect as pressing it.
-- **First contact:** in series with the coil of a contactor or safety relay. That relay switches the grinder's mains and the 12 V to the motor drivers and solenoids. Pressing the button drops it, and it should only close again when someone presses a separate start button.
-- **Second contact:** to pin 23, so that the firmware knows and the app shows it. Leave the Arduino powered, so that the app can still say what happened.
-- After releasing the button, the machine must not move by itself. The firmware already waits for **Restablecer**.
+- Usar un pulsador hongo con enclavamiento y **dos contactos normalmente cerrados**, para que un cable cortado tenga el mismo efecto que presionarlo.
+- **Primer contacto:** en serie con la bobina de un contactor o relé de seguridad. Ese relé conmuta la red del molinillo y los 12 V de los drivers de motor y los solenoides. Presionar el botón lo hace caer, y solo debería volver a cerrar cuando alguien presione un botón de arranque separado.
+- **Segundo contacto:** al pin 23, para que el firmware se entere y la app lo muestre. Dejar el Arduino alimentado, para que la app pueda seguir diciendo qué pasó.
+- Después de soltar el botón, la máquina no tiene que moverse sola. El firmware ya espera a **Restablecer**.
 
-::: warning Firmware change needed
-The firmware takes pin 23 as pressed when it is connected to ground, which suits a normally open contact. A normally closed contact needs that reading inverted in `main.cpp`, `hardware.cpp` and `commands.cpp`.
+::: warning Hace falta un cambio en el firmware
+El firmware toma el pin 23 como presionado cuando está conectado a masa, lo que corresponde a un contacto normalmente abierto. Un contacto normalmente cerrado necesita invertir esa lectura en `main.cpp`, `hardware.cpp` y `commands.cpp`.
 :::
 
-## Power
+## Alimentación
 
 ```mermaid
 flowchart LR
-  mains["Mains"] --> psu["12 V supply"]
-  mains -->|"switched by the relay"| grinder["Grinder motor"]
-  psu -->|"12 V"| drivers["Motor drivers"]
-  psu -->|"12 V"| solenoids["Solenoids"]
-  psu -->|"12 V"| lm["LM2596 converter"]
-  lm -->|"5 V"| arduino["Arduino 5V pin"]
-  lm -->|"5 V"| strip["LED strip"]
+  mains["Red eléctrica"] --> psu["Fuente de 12 V"]
+  mains -->|"conmutada por el relé"| grinder["Motor del molinillo"]
+  psu -->|"12 V"| drivers["Drivers de motor"]
+  psu -->|"12 V"| solenoids["Solenoides"]
+  psu -->|"12 V"| lm["Convertidor LM2596"]
+  lm -->|"5 V"| arduino["Pin 5V del Arduino"]
+  lm -->|"5 V"| strip["Tira LED"]
 ```
 
-- Join all the grounds.
-- Connect regulated 5 V to the Arduino's **5V** pin. VIN has its own regulator and needs 7 V or more. The app also needs the USB cable, which brings its own 5 V, so ask someone qualified how to avoid joining the two supplies.
-- The LED strip can draw 2 A, so size the 5 V supply for it or use a separate one.
-- Put a flyback diode across each solenoid.
-- For the LED strip, add a 330 Ω resistor in the data line and a 1000 µF capacitor across its power.
+- Unir todas las masas.
+- Conectar 5 V regulados al pin **5V** del Arduino. VIN tiene su propio regulador y necesita 7 V o más. La app también necesita el cable USB, que trae sus propios 5 V, así que conviene consultar a una persona calificada cómo evitar unir las dos fuentes.
+- La tira LED puede consumir 2 A, así que hay que dimensionar la fuente de 5 V para eso o usar una aparte.
+- Poner un diodo de rueda libre en paralelo con cada solenoide.
+- Para la tira LED, agregar una resistencia de 330 Ω en la línea de datos y un capacitor de 1000 µF en su alimentación.
 
-## Motors
+## Motores
 
-The firmware counts 1600 steps per turn, which is 1/8 microstepping. The firmware never sets the MS1 and MS2 pins, so the wiring has to choose it. On a TMC2208, 1/8 is MS1 and MS2 both low. It does not control the driver's enable pin either, which has to be low for the motor to run. Set each driver's current limit for your motor. Watterott has guides to the TMC2208's [pins](https://learn.watterott.com/silentstepstick/pinconfig/) and [current limit](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current).
+El firmware cuenta 1600 pasos por vuelta, que es micropaso de 1/8. El firmware nunca fija los pines MS1 y MS2, así que lo tiene que elegir el cableado. En un TMC2208, 1/8 es MS1 y MS2 ambos en bajo. Tampoco controla el pin de habilitación del driver, que tiene que estar en bajo para que el motor funcione. Ajustar el límite de corriente de cada driver para el motor usado. Watterott tiene guías sobre los [pines](https://learn.watterott.com/silentstepstick/pinconfig/) y el [límite de corriente](https://learn.watterott.com/silentstepstick/faq/#how-to-set-the-stepper-motor-current) del TMC2208.
 
-## Load cell
+## Celda de carga
 
-| HX711 pin | Connects to |
+| Pin del HX711 | Se conecta a |
 | --- | --- |
-| VCC, GND | 5 V and ground |
-| DT (data) | A0 |
-| SCK (clock) | A1 |
-| E+, E− | The load cell's supply wires, usually red and black |
-| A+, A− | The load cell's signal wires, often green and white. If weights go down when you add a pill, swap them. |
+| VCC, GND | 5 V y masa |
+| DT (datos) | A0 |
+| SCK (reloj) | A1 |
+| E+, E− | Los cables de alimentación de la celda de carga, normalmente rojo y negro |
+| A+, A− | Los cables de señal de la celda de carga, a menudo verde y blanco. Si el peso baja al agregar una pastilla, intercambiarlos. |
 
-Most examples online use an Arduino Uno with pins 2 and 3. On this machine those pins drive the elevator.
+La mayoría de los ejemplos en internet usan un Arduino Uno con los pines 2 y 3. En esta máquina esos pines manejan el elevador.
 
-The controller sets the scale to zero when it starts, so **switch the machine on with the scale empty**.
+El controlador pone la balanza en cero al arrancar, así que hay que **encender la máquina con la balanza vacía**.
 
-## Before the first power-up
+## Antes del primer encendido
 
-- [ ] The pins match the table above
-- [ ] All grounds are joined
-- [ ] The converter's output measures 5 V *before* it is connected to the Arduino
-- [ ] The driver current limits are set
-- [ ] The solenoids have diodes
-- [ ] With the grinder unplugged, the relay is still off 10 seconds after the Arduino starts, and only turns on with **Encender**
-- [ ] The scale is empty
-- [ ] The emergency button cuts the grinder's mains and the 12 V to the drivers and solenoids, checked with the grinder unplugged
-- [ ] Disconnecting the button's wires has the same effect as pressing it
+- [ ] Los pines coinciden con la tabla de arriba
+- [ ] Todas las masas están unidas
+- [ ] La salida del convertidor mide 5 V *antes* de conectarla al Arduino
+- [ ] Los límites de corriente de los drivers están ajustados
+- [ ] Los solenoides tienen diodos
+- [ ] Con el molinillo desenchufado, el relé sigue apagado 10 segundos después de que arranca el Arduino, y solo se enciende con **Encender**
+- [ ] La balanza está vacía
+- [ ] El botón de emergencia corta la red del molinillo y los 12 V de los drivers y los solenoides, comprobado con el molinillo desenchufado
+- [ ] Desconectar los cables del botón tiene el mismo efecto que presionarlo

@@ -1,15 +1,15 @@
 ---
 layout: home
 title: Lotech
-titleTemplate: A pill processing machine you can run in your browser
+titleTemplate: Una máquina procesadora de pastillas que se puede usar en el navegador
 features:
-  - title: How the machine works
-    details: The nine stages of a batch, what ends each one, and what happens when something goes wrong.
+  - title: Cómo funciona la máquina
+    details: Las nueve etapas de un lote, qué termina cada una y qué pasa cuando algo sale mal.
     link: /guide/how-it-works
-  - title: How the software is built
-    details: An Arduino Mega runs the machine. An Electron and React app shows it live in 3D.
+  - title: Cómo está hecho el software
+    details: Un Arduino Mega controla la máquina. Una app de Electron y React la muestra en vivo en 3D.
     link: /reference/architecture
-  - title: Talk to it yourself
-    details: Everything goes over a plain-text serial protocol that you can type by hand.
+  - title: Hablarle directamente
+    details: Todo pasa por un protocolo serie de texto plano, que se puede escribir a mano.
     link: /reference/serial-protocol
 ---
