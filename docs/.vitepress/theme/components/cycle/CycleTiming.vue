@@ -8,19 +8,17 @@ import {
   defaultSettings,
   layOutBatch,
   nodeById,
-  pick,
   seconds,
   type Row,
   type Segment,
   type StageId,
-  type Text,
   type TimingSettings
 } from './cycle'
-import { useLang } from './useLang'
+import { useLocale, useLocalize, type Localized } from '../../i18n'
 
-const lang = useLang()
+const locale = useLocale()
 const uid = useId()
-const t = (text: Text): string => pick(text, lang.value)
+const t = useLocalize()
 
 const ui = {
   chart: { es: 'Gráfico de tiempos de un lote', en: 'Timing chart of one batch' },
@@ -28,6 +26,13 @@ const ui = {
   total: { es: 'Lote completo', en: 'Whole batch' },
   perPill: { es: 'por pastilla', en: 'per pill' },
   pillsWord: { es: 'pastillas', en: 'pills' },
+  pillWord: { es: 'pastilla', en: 'pill' },
+  alsoEstimated: {
+    es: (turn: string, tare: string, pause: number) =>
+      `También estimados: el giro de la rueda (${turn}, calculado del perfil del motor) y la tara tras cada pastilla menos la última (unos ${tare}, que frena todo el programa). Fijos: los ${pause} ms de espera antes de la tara.`,
+    en: (turn: string, tare: string, pause: number) =>
+      `Also estimated: the wheel turn (${turn}, worked out from the motor profile) and the tare after every pill but the last (about ${tare}, which holds up the whole program). Fixed: the ${pause} ms wait before the tare.`
+  },
   estimatedPart: { es: 'estimado', en: 'estimated' },
   fixed: { es: 'Temporizador fijo del firmware', en: 'Fixed firmware timer' },
   estimate: {
@@ -50,12 +55,15 @@ const ui = {
     es: 'No cuenta la espera en INICIO ni en RETIRO, que dependen de una persona.',
     en: 'It leaves out the waits in INICIO and RETIRO, which depend on a person.'
   }
-} satisfies Record<string, Text | Record<string, Text>>
+} satisfies Record<
+  string,
+  Localized | Localized<(turn: string, tare: string, pause: number) => string> | Record<string, Localized>
+>
 
 interface Slider {
   key: keyof TimingSettings
-  name: Text
-  hint: Text
+  name: Localized
+  hint: Localized
   min: number
   max: number
   step: number
@@ -180,12 +188,12 @@ const narrow = computed(() => width.value < 560)
 const labelW = computed(() => (narrow.value ? 78 : 150))
 const ROW_H = 28
 const TOP = 26
-const ROWS: { id: Row; name: Text }[] = [{ id: 'stage', name: ui.stage }, ...PARTS.map((p) => ({ id: p.id as Row, name: p.name }))]
-const shortNames: Partial<Record<Row, Text>> = {
+const ROWS: { id: Row; name: Localized }[] = [{ id: 'stage', name: ui.stage }, ...PARTS.map((p) => ({ id: p.id as Row, name: p.name }))]
+const shortNames: Partial<Record<Row, Localized>> = {
   transfer: { es: 'Traspaso', en: 'Transfer' },
   cap: { es: 'Tapa', en: 'Cap' }
 }
-const rowName = (row: { id: Row; name: Text }): string =>
+const rowName = (row: { id: Row; name: Localized }): string =>
   narrow.value && shortNames[row.id] ? t(shortNames[row.id]!) : t(row.name)
 
 const height = computed(() => TOP + ROWS.length * ROW_H + 8)
@@ -215,8 +223,8 @@ function segmentLabel(segment: Segment): string {
 
 function segmentTitle(segment: Segment): string {
   const kind = segment.kind === 'fixed' ? t(ui.kinds.fixed) : t(ui.kinds.estimate)
-  const pill = segment.pill ? ` · ${lang.value === 'es' ? 'pastilla' : 'pill'} ${segment.pill}` : ''
-  return `${segment.stage}${pill}: ${seconds(segment.end - segment.start, lang.value, 2)} (${kind})`
+  const pill = segment.pill ? ` · ${t(ui.pillWord)} ${segment.pill}` : ''
+  return `${segment.stage}${pill}: ${seconds(segment.end - segment.start, locale.value, 2)} (${kind})`
 }
 
 /** The stage row merges the two halves of DOSIF only for the table */
@@ -236,7 +244,7 @@ const table = computed(() => {
   })
 })
 
-const value = (slider: Slider): string => seconds(settings[slider.key], lang.value)
+const value = (slider: Slider): string => seconds(settings[slider.key], locale.value)
 const onInput = (slider: Slider, event: Event): void => {
   settings[slider.key] = Number((event.target as HTMLInputElement).value)
 }
@@ -247,11 +255,11 @@ const isDefault = (slider: Slider): boolean => settings[slider.key] === defaultS
   <div ref="root" class="cycle-timing">
     <div class="summary">
       <div class="total">
-        <span class="big">≈ {{ seconds(batch.total, lang) }}</span>
-        <span class="sub">{{ t(ui.total) }}, {{ settings.pills }} {{ t(ui.pillsWord) }} · {{ seconds(perPill, lang) }} {{ t(ui.perPill) }}</span>
+        <span class="big">≈ {{ seconds(batch.total, locale) }}</span>
+        <span class="sub">{{ t(ui.total) }}, {{ settings.pills }} {{ t(ui.pillsWord) }} · {{ seconds(perPill, locale) }} {{ t(ui.perPill) }}</span>
       </div>
       <div class="share">
-        {{ seconds(batch.estimated, lang) }} {{ t(ui.estimatedPart) }}
+        {{ seconds(batch.estimated, locale) }} {{ t(ui.estimatedPart) }}
         ({{ Math.round((batch.estimated / batch.total) * 100) }} %)
       </div>
     </div>
@@ -357,9 +365,11 @@ const isDefault = (slider: Slider): boolean => settings[slider.key] === defaultS
         </label>
         <p class="hint fixed-note">
           {{
-            lang === 'es'
-              ? `También estimados: el giro de la rueda (${seconds(DOSE_TURN_MS, lang)}, calculado del perfil del motor) y la tara tras cada pastilla menos la última (unos ${seconds(ESTIMATES.tare, lang)}, que frena todo el programa). Fijos: los ${ESTIMATES.tarePause} ms de espera antes de la tara.`
-              : `Also estimated: the wheel turn (${seconds(DOSE_TURN_MS, lang)}, worked out from the motor profile) and the tare after every pill but the last (about ${seconds(ESTIMATES.tare, lang)}, which holds up the whole program). Fixed: the ${ESTIMATES.tarePause} ms wait before the tare.`
+            t(ui.alsoEstimated)(
+              seconds(DOSE_TURN_MS, locale),
+              seconds(ESTIMATES.tare, locale),
+              ESTIMATES.tarePause
+            )
           }}
         </p>
       </fieldset>
@@ -380,7 +390,7 @@ const isDefault = (slider: Slider): boolean => settings[slider.key] === defaultS
         <tbody>
           <tr v-for="row in table" :key="row.id">
             <td><code>{{ row.id }}</code> {{ row.name }}</td>
-            <td>{{ seconds(row.ms, lang, 2) }}</td>
+            <td>{{ seconds(row.ms, locale, 2) }}</td>
             <td>{{ row.kind }}</td>
           </tr>
           <tr>
@@ -388,7 +398,7 @@ const isDefault = (slider: Slider): boolean => settings[slider.key] === defaultS
               <strong>{{ t(ui.total) }}</strong>
             </td>
             <td>
-              <strong>{{ seconds(batch.total, lang, 2) }}</strong>
+              <strong>{{ seconds(batch.total, locale, 2) }}</strong>
             </td>
             <td />
           </tr>

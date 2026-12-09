@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import { NODES, PARTS, nodeById, pick, seconds, type NodeId, type Text } from './cycle'
-import { useLang } from './useLang'
+import { NODES, PARTS, nodeById, seconds, type NodeId } from './cycle'
+import { useLocale, useLocalize, type Localized } from '../../i18n'
 
-const lang = useLang()
+const locale = useLocale()
 const uid = useId()
-const t = (text: Text): string => pick(text, lang.value)
+const t = useLocalize()
 
 const ui = {
   label: { es: 'Diagrama de estados del ciclo', en: 'State diagram of the cycle' },
@@ -33,7 +33,7 @@ const ui = {
     idle: { es: 'quieto', en: 'stopped' },
     off: { es: 'apagado', en: 'off' }
   }
-} satisfies Record<string, Text | Record<string, Text>>
+} satisfies Record<string, Localized | Record<string, Localized>>
 
 // ------------------------------------------------------------------ layouts
 
@@ -46,7 +46,7 @@ interface Edge {
   to: NodeId
   d: string
   kind: 'main' | 'error' | 'reset'
-  label?: Text
+  label?: Localized
   lx?: number
   ly?: number
   anchor?: 'start' | 'middle' | 'end'
@@ -199,7 +199,7 @@ const layouts = [
 ]
 
 const edgeLabel = (edge: Edge): string => (edge.label ? t(edge.label) : '')
-const timingLine = (key: string, ms: number, role: Text): string => `${t(role)}: ${seconds(ms, lang.value)} (${key})`
+const timingLine = (key: string, ms: number, role: Localized): string => `${t(role)}: ${seconds(ms, locale.value)} (${key})`
 </script>
 
 <template>

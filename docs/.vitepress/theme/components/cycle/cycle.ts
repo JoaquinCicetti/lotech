@@ -8,20 +8,11 @@
  * travel, how soon a reading settles) is marked as an estimate.
  */
 
-export type Lang = 'es' | 'en'
-export interface Text {
-  es: string
-  en: string
-}
-
-export const pick = (text: Text, lang: Lang): string => text[lang]
+import { formatNumber, type Locale, type Localized } from '../../i18n'
 
 /** Seconds, in the page's language: "1,5 s" or "1.5 s" */
-export const seconds = (ms: number, lang: Lang, digits = 1): string =>
-  `${(ms / 1000).toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits
-  })} s`
+export const seconds = (ms: number, locale: Locale, digits = 1): string =>
+  `${formatNumber(ms / 1000, locale, digits)} s`
 
 /** The firmware's names, exactly as it prints them after `STATE:` */
 export type StageId =
@@ -42,7 +33,7 @@ export type NodeId = StageId | SideId
 
 export type PartId = 'elevator' | 'wheel' | 'scale' | 'transfer' | 'grinder' | 'cap'
 
-export const PARTS: { id: PartId; name: Text }[] = [
+export const PARTS: { id: PartId; name: Localized }[] = [
   { id: 'elevator', name: { es: 'Elevador', en: 'Elevator' } },
   { id: 'wheel', name: { es: 'Rueda', en: 'Wheel' } },
   { id: 'scale', name: { es: 'Balanza', en: 'Scale' } },
@@ -54,7 +45,7 @@ export const PARTS: { id: PartId; name: Text }[] = [
 /** `on`: powered or moving. `idle`: stopped, with its position worth knowing. `off`: stopped. */
 export interface PartState {
   level: 'on' | 'idle' | 'off'
-  note: Text
+  note: Localized
 }
 
 const off: PartState = { level: 'off', note: { es: 'Apagado', en: 'Off' } }
@@ -69,26 +60,26 @@ const elevatorAt = (where: 'top' | 'bottom' | 'unknown'): PartState => ({
 
 export interface Problem {
   /** What goes wrong */
-  what: Text
+  what: Localized
   /** What the firmware does about it */
-  response: Text
+  response: Localized
 }
 
 /** A timing setting, by the key the app sends in `SET_DELAYS` and its default */
 export interface Timing {
   key: string
   ms: number
-  role: Text
+  role: Localized
 }
 
 export interface Node {
   id: NodeId
   /** The firmware's name, or a plain label for the side paths */
   code: string
-  name: Text
-  summary: Text
-  moves: Text
-  endsWhen: Text
+  name: Localized
+  summary: Localized
+  moves: Localized
+  endsWhen: Localized
   /** `fixed`: a timer ends it. `sensor`: a sensor or the user ends it. */
   ending: 'fixed' | 'sensor' | 'user' | 'none'
   timings: Timing[]
@@ -655,7 +646,7 @@ export interface Batch {
   segments: Segment[]
   total: number
   estimated: number
-  warnings: { id: string; text: Text }[]
+  warnings: { id: string; text: Localized }[]
 }
 
 /**

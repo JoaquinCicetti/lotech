@@ -1,13 +1,20 @@
 <script setup lang="ts">
 // The pin table of one group of parts, generated from wiring.ts.
-import { useData } from 'vitepress'
 import { computed } from 'vue'
-import { conns, groups, partById, pinLabel, sourceLabel, tr, type Lang } from './wiring'
+import { conns, groups, partById, pinLabel, sourceLabel } from './wiring'
+import { useLocalize, type Localized } from '../../i18n'
 
-const props = defineProps<{ group: string; lang?: Lang }>()
-const { lang: siteLang } = useData()
-const L = computed<Lang>(() => props.lang ?? (siteLang.value.startsWith('en') ? 'en' : 'es'))
-const t = (es: string, en: string) => (L.value === 'en' ? en : es)
+const props = defineProps<{ group: string }>()
+const t = useLocalize()
+
+const text = {
+  from: { es: 'Desde', en: 'From' },
+  to: { es: 'Hasta', en: 'To' },
+  signal: { es: 'Señal', en: 'Signal' },
+  voltage: { es: 'Tensión', en: 'Voltage' },
+  whatItDoes: { es: 'Qué hace', en: 'What it does' },
+  source: { es: 'Fuente', en: 'Source' }
+} satisfies Record<string, Localized>
 
 const rows = computed(() => {
   const ids = new Set(groups[props.group] ?? [props.group])
@@ -18,9 +25,9 @@ const rows = computed(() => {
       const [a, b] = c.to.part === 'mega' ? [c.to, c.from] : [c.from, c.to]
       return {
         c,
-        from: `${partById[a.part].name[L.value]}`,
+        from: `${t(partById[a.part].name)}`,
         fromPin: pinLabel(a).replace('-', '−'),
-        to: `${partById[b.part].name[L.value]}`,
+        to: `${t(partById[b.part].name)}`,
         toPin: pinLabel(b).replace('-', '−')
       }
     })
@@ -31,12 +38,12 @@ const rows = computed(() => {
   <table class="lw-table">
     <thead>
       <tr>
-        <th>{{ t('Desde', 'From') }}</th>
-        <th>{{ t('Hasta', 'To') }}</th>
-        <th>{{ t('Señal', 'Signal') }}</th>
-        <th>{{ t('Tensión', 'Voltage') }}</th>
-        <th>{{ t('Qué hace', 'What it does') }}</th>
-        <th>{{ t('Fuente', 'Source') }}</th>
+        <th>{{ t(text.from) }}</th>
+        <th>{{ t(text.to) }}</th>
+        <th>{{ t(text.signal) }}</th>
+        <th>{{ t(text.voltage) }}</th>
+        <th>{{ t(text.whatItDoes) }}</th>
+        <th>{{ t(text.source) }}</th>
       </tr>
     </thead>
     <tbody>
@@ -44,13 +51,13 @@ const rows = computed(() => {
         <td>{{ r.from }} <code>{{ r.fromPin }}</code></td>
         <td>{{ r.to }} <code>{{ r.toPin }}</code></td>
         <td><code>{{ r.c.signal }}</code></td>
-        <td>{{ tr(r.c.voltage, L) }}</td>
+        <td>{{ t(r.c.voltage) }}</td>
         <td>
-          {{ tr(r.c.firmware, L) }}
-          <template v-if="r.c.notes"><br /><small>{{ tr(r.c.notes, L) }}</small></template>
+          {{ t(r.c.firmware) }}
+          <template v-if="r.c.notes"><br /><small>{{ t(r.c.notes) }}</small></template>
         </td>
         <td>
-          <span :class="['lw-tag', `is-${r.c.source}`]">{{ sourceLabel[r.c.source][L] }}</span>
+          <span :class="['lw-tag', `is-${r.c.source}`]">{{ t(sourceLabel[r.c.source]) }}</span>
           <template v-if="r.c.ref"><br /><small><code>{{ r.c.ref }}</code></small></template>
         </td>
       </tr>

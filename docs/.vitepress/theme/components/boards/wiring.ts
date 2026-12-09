@@ -7,14 +7,14 @@
 //   'tbc'  – nobody says so; drawn so the picture is complete, to confirm on the real machine
 // Anything that is not 'code' is drawn dashed and labelled "to confirm".
 
-export type Lang = 'es' | 'en'
-export type T = { es: string; en: string }
+import type { Localized } from '../../i18n'
+
 export type Source = 'code' | 'docs' | 'tbc'
 export type Subsystem = 'motion' | 'weighing' | 'sensing' | 'power' | 'ui'
 
 export const subsystemOrder: Subsystem[] = ['motion', 'weighing', 'sensing', 'power', 'ui']
 
-export const subsystems: Record<Subsystem, { label: T }> = {
+export const subsystems: Record<Subsystem, { label: Localized }> = {
   motion: { label: { es: 'Movimiento', en: 'Motion' } },
   weighing: { label: { es: 'Pesaje', en: 'Weighing' } },
   sensing: { label: { es: 'Sensores', en: 'Sensing' } },
@@ -22,7 +22,7 @@ export const subsystems: Record<Subsystem, { label: T }> = {
   ui: { label: { es: 'Interfaz', en: 'User interface' } }
 }
 
-export const sourceLabel: Record<Source, T> = {
+export const sourceLabel: Record<Source, Localized> = {
   code: { es: 'Del firmware', en: 'From the firmware' },
   docs: { es: 'Según hardware.md, por confirmar', en: 'From hardware.md, to confirm' },
   tbc: { es: 'Por confirmar', en: 'To confirm' }
@@ -52,9 +52,9 @@ export type PartKind =
 export interface Part {
   id: string
   kind: PartKind
-  name: T
+  name: Localized
   /** Model or value, when known */
-  model?: T
+  model?: Localized
   subsystem: Subsystem
   /** Where we know the part exists from */
   source: Source
@@ -62,7 +62,7 @@ export interface Part {
   modelSource?: Source
   /** Mains voltage on this part */
   mains?: boolean
-  role: T
+  role: Localized
 }
 
 export interface End {
@@ -76,11 +76,11 @@ export interface Conn {
   to: End
   signal: string
   subsystem: Subsystem
-  voltage: T
+  voltage: Localized
   source: Source
   /** What the firmware does with it */
-  firmware: T
-  notes?: T
+  firmware: Localized
+  notes?: Localized
   /** Where in the code or docs */
   ref?: string
   /** Defined in the code but not driven: drawn as a short stub */
@@ -88,7 +88,7 @@ export interface Conn {
   mains?: boolean
 }
 
-const same = (s: string): T => ({ es: s, en: s })
+const same = (s: string): Localized => ({ es: s, en: s })
 
 export const parts: Part[] = [
   {
@@ -366,14 +366,14 @@ export const parts: Part[] = [
 // Connections
 // ---------------------------------------------------------------------------------------
 
-const logic5: T = { es: 'Lógica de 5 V', en: '5 V logic' }
-const v12: T = { es: '12 V', en: '12 V' }
-const v5: T = { es: '5 V', en: '5 V' }
-const gnd: T = { es: '0 V (masa)', en: '0 V (ground)' }
-const vUnknown: T = { es: 'Por confirmar', en: 'To confirm' }
-const vMains: T = { es: 'Tensión de red, por confirmar', en: 'Mains voltage, to confirm' }
-const noFirmware: T = { es: 'El firmware no la ve.', en: 'The firmware does not see it.' }
-const joinGrounds: T = {
+const logic5: Localized = { es: 'Lógica de 5 V', en: '5 V logic' }
+const v12: Localized = { es: '12 V', en: '12 V' }
+const v5: Localized = { es: '5 V', en: '5 V' }
+const gnd: Localized = { es: '0 V (masa)', en: '0 V (ground)' }
+const vUnknown: Localized = { es: 'Por confirmar', en: 'To confirm' }
+const vMains: Localized = { es: 'Tensión de red, por confirmar', en: 'Mains voltage, to confirm' }
+const noFirmware: Localized = { es: 'El firmware no la ve.', en: 'The firmware does not see it.' }
+const joinGrounds: Localized = {
   es: 'hardware.md: unir todas las masas.',
   en: 'hardware.md: join all the grounds.'
 }
@@ -415,7 +415,7 @@ function driverConns(drv: 'drvElev' | 'drvDose', mot: 'motElev' | 'motDose', pin
     },
     ref: `config.h · ${n}_${msPin}_PIN`
   })
-  const toGnd = (pin: string, why: T): Conn => ({
+  const toGnd = (pin: string, why: Localized): Conn => ({
     id: `${drv}-${pin}-gnd`,
     from: { part: drv, pin },
     to: { part: 'gnd', pin: 'GND' },
@@ -521,7 +521,7 @@ function solenoidConns(
   sol: 'solTransfer' | 'solCap',
   pin: string,
   macro: string,
-  fw: T
+  fw: Localized
 ): Conn[] {
   return [
     {
@@ -578,7 +578,7 @@ function solenoidConns(
   ]
 }
 
-function gndConn(part: string, pin: string, subsystem: Subsystem, source: Source, notes: T = joinGrounds): Conn {
+function gndConn(part: string, pin: string, subsystem: Subsystem, source: Source, notes: Localized = joinGrounds): Conn {
   return {
     id: `${part}-gnd`,
     from: { part, pin },
@@ -592,7 +592,7 @@ function gndConn(part: string, pin: string, subsystem: Subsystem, source: Source
   }
 }
 
-function fiveVolt(part: string, pin: string, source: Source, notes: T): Conn {
+function fiveVolt(part: string, pin: string, source: Source, notes: Localized): Conn {
   return {
     id: `${part}-5v`,
     from: { part, pin },
@@ -606,7 +606,7 @@ function fiveVolt(part: string, pin: string, source: Source, notes: T): Conn {
   }
 }
 
-const supplyTbc: T = {
+const supplyTbc: Localized = {
   es: 'Tensión y origen de la alimentación por confirmar en el módulo.',
   en: 'Supply voltage and where it comes from, to confirm on the module.'
 }
@@ -727,7 +727,7 @@ export const conns: Conn[] = [
       ['E-', 'black', { es: 'negro', en: 'black' }],
       ['A-', 'white', { es: 'blanco', en: 'white' }],
       ['A+', 'green', { es: 'verde', en: 'green' }]
-    ] as [string, string, T][]
+    ] as [string, string, Localized][]
   ).map(
     ([pin, wire, colour]): Conn => ({
       id: `hx-${pin}`,
@@ -932,7 +932,7 @@ export const conns: Conn[] = [
       ['D32', 'RES', 'RESET', 'OLED_RESET_PIN', { es: 'Reinicia la pantalla al arrancar.', en: 'Resets the display at start-up.' }],
       ['D51', 'D1', 'MOSI', 'SPI', { es: 'Datos SPI por hardware (fijo en la placa). En el módulo puede decir D1 o SDA.', en: 'Hardware SPI data (fixed by the board). The module may label it D1 or SDA.' }],
       ['D52', 'D0', 'SCK', 'SPI', { es: 'Reloj SPI por hardware (fijo en la placa). En el módulo puede decir D0 o SCL.', en: 'Hardware SPI clock (fixed by the board). The module may label it D0 or SCL.' }]
-    ] as [string, string, string, string, T][]
+    ] as [string, string, string, string, Localized][]
   ).map(
     ([pin, oledPin, signal, macro, fw]): Conn => ({
       id: `oled-${oledPin}`,
@@ -1048,4 +1048,3 @@ export const groups: Record<string, string[]> = {
   power: ['psu12', 'buck', 'mains']
 }
 
-export const tr = (t: T | undefined, lang: Lang): string => (t ? t[lang] : '')

@@ -60,6 +60,20 @@ En React, un componente es una función que **se vuelve a ejecutar** en cada cam
 
 3. Usar las variables de color de VitePress, como `var(--vp-c-brand-1)` y `var(--vp-c-text-2)`, para que funcione en modo claro y oscuro.
 4. Todo lo que use `window` o `document` va dentro de `onMounted`, porque el sitio también se genera en el servidor al compilarlo.
+5. Los textos van en pares, con los dos idiomas juntos, y se leen con `t()` de `theme/i18n.ts`:
+
+   ```ts
+   import { useLocalize, type Localized } from '../../i18n'
+
+   const text = {
+     close: { es: 'Cerrar', en: 'Close' }
+   } satisfies Record<string, Localized>
+
+   const t = useLocalize() // en el template: {{ t(text.close) }}
+   ```
+
+   Si falta una traducción, `pnpm typecheck` falla. Los datos compartidos, como `wiring.ts` o `cycle.ts`, usan el mismo tipo `Localized`. No hace falta pasar el idioma como prop: `t()` lo toma de la página.
+6. Cada página existe en `docs/<ruta>.md` y en `docs/en/<ruta>.md`. `pnpm check:i18n` falla si falta una de las dos.
 
 ## Consecuencias
 

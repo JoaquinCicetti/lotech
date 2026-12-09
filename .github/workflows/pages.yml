@@ -47,10 +47,12 @@ jobs:
         working-directory: app
         run: pnpm build:web
 
-      - name: Build docs
+      - name: Check and build docs
         working-directory: docs
         run: |
           pnpm install --frozen-lockfile
+          pnpm check:i18n
+          pnpm typecheck
           pnpm build
 
       - name: Put the simulator inside the site

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // What hangs on each supply rail, generated from wiring.ts.
-import { useData } from 'vitepress'
 import { computed } from 'vue'
-import { conns, partById, sourceLabel, type Conn, type Lang } from './wiring'
+import { conns, partById, sourceLabel, type Conn } from './wiring'
+import { useLocalize, type Localized } from '../../i18n'
 
-const props = defineProps<{ lang?: Lang }>()
-const { lang: siteLang } = useData()
-const L = computed<Lang>(() => props.lang ?? (siteLang.value.startsWith('en') ? 'en' : 'es'))
-const t = (es: string, en: string) => (L.value === 'en' ? en : es)
+const t = useLocalize()
+
+const text = {
+  mains: { es: 'Red eléctrica', en: 'Mains' },
+  rail: { es: 'Línea', en: 'Rail' },
+  whatConnectsTo: { es: 'Qué se conecta', en: 'What connects to it' }
+} satisfies Record<string, Localized>
 
 const rails = computed(() => {
   const on = (part: string, pin: string) =>
@@ -20,7 +23,7 @@ const rails = computed(() => {
       .map((c) => ({ c, end: user(c, part) }))
       .filter(({ end }) => !exclude.includes(end.part))
   return [
-    { name: t('Red eléctrica', 'Mains'), items: [...list('mains', 'L'), ...list('mains', 'N')].filter((x, i, a) => a.findIndex((y) => y.end.part === x.end.part) === i) },
+    { name: t(text.mains), items: [...list('mains', 'L'), ...list('mains', 'N')].filter((x, i, a) => a.findIndex((y) => y.end.part === x.end.part) === i) },
     { name: '+12 V', items: list('psu12', '+V') },
     { name: '+5 V', items: list('buck', 'OUT+') },
     { name: 'GND', items: [...list('gnd', 'GND'), ...list('buck', 'OUT-'), ...list('psu12', '-V')] }
@@ -32,8 +35,8 @@ const rails = computed(() => {
   <table>
     <thead>
       <tr>
-        <th>{{ t('Línea', 'Rail') }}</th>
-        <th>{{ t('Qué se conecta', 'What connects to it') }}</th>
+        <th>{{ t(text.rail) }}</th>
+        <th>{{ t(text.whatConnectsTo) }}</th>
       </tr>
     </thead>
     <tbody>
@@ -41,8 +44,8 @@ const rails = computed(() => {
         <td><strong>{{ r.name }}</strong></td>
         <td>
           <template v-for="(x, i) in r.items" :key="x.c.id">
-            {{ partById[x.end.part].name[L] }} <code>{{ x.end.pin === 'COM' ? 'COM' : x.end.pin }}</code>
-            <em v-if="x.c.source !== 'code'" class="lw-rail-tbc">({{ sourceLabel[x.c.source][L].toLowerCase() }})</em
+            {{ t(partById[x.end.part].name) }} <code>{{ x.end.pin === 'COM' ? 'COM' : x.end.pin }}</code>
+            <em v-if="x.c.source !== 'code'" class="lw-rail-tbc">({{ t(sourceLabel[x.c.source]).toLowerCase() }})</em
             ><span v-if="i < r.items.length - 1">; </span>
           </template>
         </td>

@@ -60,6 +60,20 @@ In React a component is a function that **runs again** on every change, which is
 
 3. Use VitePress colour variables such as `var(--vp-c-brand-1)` and `var(--vp-c-text-2)`, so it works in light and dark mode.
 4. Anything that touches `window` or `document` goes in `onMounted`, because the site is also rendered on the server at build time.
+5. Text goes in pairs, both languages side by side, and is read with `t()` from `theme/i18n.ts`:
+
+   ```ts
+   import { useLocalize, type Localized } from '../../i18n'
+
+   const text = {
+     close: { es: 'Cerrar', en: 'Close' }
+   } satisfies Record<string, Localized>
+
+   const t = useLocalize() // in the template: {{ t(text.close) }}
+   ```
+
+   A missing translation fails `pnpm typecheck`. Shared data such as `wiring.ts` or `cycle.ts` uses the same `Localized` type. There is no need to pass the language as a prop: `t()` takes it from the page.
+6. Every page exists at `docs/<path>.md` and `docs/en/<path>.md`. `pnpm check:i18n` fails if one is missing.
 
 ## Consequences
 

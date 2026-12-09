@@ -1,42 +1,34 @@
 <script setup lang="ts">
-import { useData, withBase } from 'vitepress'
-import { computed } from 'vue'
+import { withBase } from 'vitepress'
+import { useLocalize, type Localized } from './i18n'
 
 const text = {
-  es: {
-    alt: 'Logo de Lotec',
-    title: 'La máquina es obra de Lotec',
-    hardware:
-      'Lotec diseñó y construyó todo el hardware: la rueda que libera una pastilla por vez, la balanza, el molinillo, el elevador y el tapador. Lo hicieron con mucho cuidado y profesionalismo, y fue un placer trabajar en ella.',
-    property:
-      'La app y este sitio existen para mostrar lo que hicieron. Se pide respetar su propiedad intelectual: el diseño de la máquina, el modelo 3D, el diagrama del proceso y el logo pertenecen a Lotec, así que hay que consultarles antes de copiar, construir o vender algo basado en ellos.',
-    link: 'Ver a Lotec en Instagram, @lotec.t4'
+  alt: { es: 'Logo de Lotec', en: 'Lotec logo' },
+  title: { es: 'La máquina es obra de Lotec', en: 'The machine is the work of Lotec' },
+  hardware: {
+    es: 'Lotec diseñó y construyó todo el hardware: la rueda que libera una pastilla por vez, la balanza, el molinillo, el elevador y el tapador. Lo hicieron con mucho cuidado y profesionalismo, y fue un placer trabajar en ella.',
+    en: 'Lotec designed and built all the hardware: the wheel that releases one pill at a time, the scale, the grinder, the elevator and the capper. They did it with great care and professionalism, and it was a joy to work on.'
   },
-  en: {
-    alt: 'Lotec logo',
-    title: 'The machine is the work of Lotec',
-    hardware:
-      'Lotec designed and built all the hardware: the wheel that releases one pill at a time, the scale, the grinder, the elevator and the capper. They did it with great care and professionalism, and it was a joy to work on.',
-    property:
-      'The app and this site are here to show what they made. Please respect their intellectual property: the machine design, the 3D model, the workflow diagram and the logo belong to Lotec, so ask them before you copy, build or sell anything based on them.',
-    link: 'See Lotec on Instagram, @lotec.t4'
-  }
-}
+  property: {
+    es: 'La app y este sitio existen para mostrar lo que hicieron. Se pide respetar su propiedad intelectual: el diseño de la máquina, el modelo 3D, el diagrama del proceso y el logo pertenecen a Lotec, así que hay que consultarles antes de copiar, construir o vender algo basado en ellos.',
+    en: 'The app and this site are here to show what they made. Please respect their intellectual property: the machine design, the 3D model, the workflow diagram and the logo belong to Lotec, so ask them before you copy, build or sell anything based on them.'
+  },
+  link: { es: 'Ver a Lotec en Instagram, @lotec.t4', en: 'See Lotec on Instagram, @lotec.t4' }
+} satisfies Record<string, Localized>
 
-const { lang } = useData()
-const t = computed(() => (lang.value.startsWith('en') ? text.en : text.es))
+const t = useLocalize()
 </script>
 
 <template>
   <section class="made-by" aria-labelledby="made-by-title">
     <div class="made-by-content">
-      <img :src="withBase('/logo.svg')" :alt="t.alt" width="300" height="183" />
+      <img :src="withBase('/logo.svg')" :alt="t(text.alt)" width="300" height="183" />
       <div>
-        <h2 id="made-by-title">{{ t.title }}</h2>
-        <p>{{ t.hardware }}</p>
-        <p>{{ t.property }}</p>
+        <h2 id="made-by-title">{{ t(text.title) }}</h2>
+        <p>{{ t(text.hardware) }}</p>
+        <p>{{ t(text.property) }}</p>
         <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">
-          {{ t.link }}
+          {{ t(text.link) }}
         </a>
       </div>
     </div>

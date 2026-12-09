@@ -10,7 +10,8 @@ import RelayModule from './RelayModule.vue'
 import StepperDriver from './StepperDriver.vue'
 import Vl53l0xBoard from './Vl53l0xBoard.vue'
 import { shapes, type PinGeo } from './geometry'
-import { sourceLabel, type Lang, type Part, type Subsystem } from './wiring'
+import { sourceLabel, type Part, type Subsystem } from './wiring'
+import { useLocalize, type Localized } from '../../i18n'
 
 export type Caption = 'above' | 'below' | 'left' | 'right' | 'inside' | 'none' | { x: number; y: number; anchor: string }
 
@@ -19,7 +20,6 @@ const props = withDefaults(
     part: Part
     x: number
     y: number
-    lang: Lang
     state?: 'idle' | 'active' | 'dim'
     /** Connected pins and their subsystem */
     pinSubs?: Record<string, Subsystem>
@@ -44,7 +44,11 @@ const boards = { driver: StepperDriver, hx711: Hx711Board, vl53: Vl53l0xBoard, r
 const body = computed(() => (boards as Record<string, unknown>)[props.part.kind])
 const hideLabels = ['loadcell', 'button', 'sensor', 'solenoid', 'pc', 'ledstrip']
 const unsure = computed(() => props.part.source !== 'code')
-const t = (es: string, en: string) => (props.lang === 'en' ? en : es)
+const t = useLocalize()
+
+const text = {
+  toConfirm: { es: '(por confirmar)', en: '(to confirm)' }
+} satisfies Record<string, Localized>
 
 const pins = computed(() =>
   Object.entries(shape.value.pins).filter(([name]) => !['N2', 'L2'].includes(name)) as [string, PinGeo][]
@@ -63,13 +67,13 @@ const pinText = (name: string) => (name === 'GND2' ? 'GND' : name.replace('-', '
 
 const cap = computed(() => {
   const { w, h } = shape.value
-  const lines = [props.part.name[props.lang]]
+  const lines = [t(props.part.name)]
   if (props.captionLines) lines.splice(0, 1, ...props.captionLines)
   else if (props.part.model) {
-    const model = props.part.model[props.lang]
+    const model = t(props.part.model)
     const sure = (props.part.modelSource ?? props.part.source) === 'code'
-    lines.push(sure ? model : `${model} ${t('(por confirmar)', '(to confirm)')}`)
-  } else if (unsure.value) lines.push(t('(por confirmar)', '(to confirm)'))
+    lines.push(sure ? model : `${model} ${t(text.toConfirm)}`)
+  } else if (unsure.value) lines.push(t(text.toConfirm))
   const gap = 16
   const c = props.caption
   if (typeof c === 'object') return { ...c, lines }
@@ -89,8 +93,8 @@ const cap = computed(() => {
 
 const ariaLabel = computed(
   () =>
-    `${props.part.name[props.lang]}${props.part.model ? `, ${props.part.model[props.lang]}` : ''}${
-      unsure.value ? `. ${sourceLabel[props.part.source][props.lang]}` : ''
+    `${t(props.part.name)}${props.part.model ? `, ${t(props.part.model)}` : ''}${
+      unsure.value ? `. ${t(sourceLabel[props.part.source])}` : ''
     }`
 )
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // One screenshot of the app with numbered markers, and a legend that explains each one.
 // Pointing at a marker or at a legend entry highlights both, so the reader can go either way.
-import { useData, withBase } from 'vitepress'
+import { withBase } from 'vitepress'
+import { useLocalize, type Localized } from '../../i18n'
 import { computed, ref, useId } from 'vue'
 
 export interface ScreenItem {
@@ -22,8 +23,8 @@ const props = defineProps<{
 }>()
 
 const id = useId()
-const { lang } = useData()
-const fullSize = computed(() => (lang.value.startsWith('es') ? 'Ver a tamaño completo' : 'Open full size'))
+const t = useLocalize()
+const fullSize: Localized = { es: 'Ver a tamaño completo', en: 'Open full size' }
 const active = ref<number | null>(null)
 const pinned = ref<number | null>(null)
 const shown = computed(() => active.value ?? pinned.value)
@@ -75,7 +76,7 @@ const toggle = (index: number): void => {
 
       <p class="caption">
         <template v-if="caption">{{ caption }} </template>
-        <a :href="imageUrl" target="_blank" rel="noreferrer">{{ fullSize }}</a>
+        <a :href="imageUrl" target="_blank" rel="noreferrer">{{ t(fullSize) }}</a>
       </p>
 
       <ol class="legend">

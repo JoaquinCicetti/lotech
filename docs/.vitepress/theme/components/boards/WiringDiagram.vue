@@ -2,7 +2,6 @@
 // The machine's wiring: the Arduino Mega in the middle and every part around it. Hover or tap
 // a wire, a pin or a part to highlight the connection and read what it does. With `focus`, it
 // shows only some parts, zoomed in, for the sections of the wiring page.
-import { useData } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import './boards.css'
 import PartShape, { type Caption } from './PartShape.vue'
@@ -36,23 +35,56 @@ import {
   sourceLabel,
   subsystemOrder,
   subsystems,
-  tr,
   type Conn,
-  type Lang,
   type Subsystem
 } from './wiring'
+import { useLocalize, type Localized } from '../../i18n'
 
 const props = defineProps<{
-  lang?: Lang
   /** Part ids to show alone, zoomed in */
   focus?: string[]
   /** Accessible title of the drawing */
   title?: string
 }>()
 
-const { lang: siteLang } = useData()
-const L = computed<Lang>(() => props.lang ?? (siteLang.value.startsWith('en') ? 'en' : 'es'))
-const t = (es: string, en: string) => (L.value === 'en' ? en : es)
+const t = useLocalize()
+
+const text = {
+  connectionsOf: { es: 'Conexiones de ', en: 'Connections of ' },
+  wiringOfThe: {
+    es: 'Cableado de la máquina: el Arduino Mega en el centro y cada parte conectada a sus pines',
+    en: 'Wiring of the machine: the Arduino Mega in the middle and every part connected to its pins'
+  },
+  filterBySubsystem: { es: 'Filtrar por sistema', en: 'Filter by subsystem' },
+  close: { es: 'Cerrar', en: 'Close' },
+  fullScreen: { es: 'Pantalla completa', en: 'Full screen' },
+  swipeTheDrawing: {
+    es: 'Deslizar el dibujo para verlo entero, o abrirlo en pantalla completa.',
+    en: 'Swipe the drawing to see all of it, or open it full screen.'
+  },
+  mainsBanner: { es: 'TENSIÓN DE RED', en: 'MAINS VOLTAGE' },
+  dangerQualifiedPerson: { es: 'Peligro: persona calificada', en: 'Danger: qualified person only' },
+  reserved: { es: 'reservado', en: 'reserved' },
+  from: { es: 'Desde', en: 'From' },
+  to: { es: 'Hasta', en: 'To' },
+  voltage: { es: 'Tensión', en: 'Voltage' },
+  firmware: { es: 'Firmware', en: 'Firmware' },
+  notes: { es: 'Notas', en: 'Notes' },
+  source: { es: 'Fuente', en: 'Source' },
+  connections: { es: 'conexiones', en: 'connections' },
+  hoverOrTap: {
+    es: 'Pasar el cursor o tocar un cable, un pin o una parte para ver qué hace. Un toque lo deja fijo; Esc lo suelta.',
+    en: 'Hover or tap a wire, a pin or a part to see what it does. A tap keeps it; Esc lets go.'
+  },
+  fromTheFirmware: { es: 'Del firmware', en: 'From the firmware' },
+  toConfirmHardware: {
+    es: 'Por confirmar (hardware.md o sin fuente)',
+    en: 'To confirm (hardware.md or no source)'
+  },
+  commonGround: { es: 'Masa común', en: 'Common ground' },
+  n12v5vGoes: { es: '12V / 5V: va a esa fuente', en: '12V / 5V: goes to that supply' },
+  mainsVoltage: { es: 'Tensión de red', en: 'Mains voltage' }
+} satisfies Record<string, Localized>
 const uid = useId()
 
 // ------------------------------------------------------------------ what is shown --
@@ -184,7 +216,12 @@ const pinInfo = computed(() => {
 
 // ------------------------------------------------------------------- captions --
 
-const captions: Record<string, { at: Caption; lines?: (l: Lang) => string[] }> = {
+const captionLines = (id: string): string[] | undefined => {
+  const lines = captions[id]?.lines
+  return lines && t(lines)
+}
+
+const captions: Record<string, { at: Caption; lines?: Localized<string[]> }> = {
   mega: { at: 'none' },
   drvDose: { at: 'none' },
   drvElev: { at: 'none' },
@@ -192,31 +229,37 @@ const captions: Record<string, { at: Caption; lines?: (l: Lang) => string[] }> =
   mosTransfer: { at: 'none' },
   motDose: {
     at: 'above',
-    lines: (l) => [l === 'en' ? 'Dosing wheel' : 'Rueda dosificadora', 'NEMA 17 + TMC2208', l === 'en' ? '(to confirm)' : '(por confirmar)']
+    lines: {
+      es: ['Rueda dosificadora', 'NEMA 17 + TMC2208', '(por confirmar)'],
+      en: ['Dosing wheel', 'NEMA 17 + TMC2208', '(to confirm)']
+    }
   },
   motElev: {
     at: 'above',
-    lines: (l) => [l === 'en' ? 'Elevator' : 'Elevador', 'NEMA 17 + TMC2208', l === 'en' ? '(to confirm)' : '(por confirmar)']
+    lines: {
+      es: ['Elevador', 'NEMA 17 + TMC2208', '(por confirmar)'],
+      en: ['Elevator', 'NEMA 17 + TMC2208', '(to confirm)']
+    }
   },
   solCap: {
     at: 'above',
-    lines: (l) => [l === 'en' ? 'Cap' : 'Tapa', l === 'en' ? 'solenoid' : 'solenoide']
+    lines: { es: ['Tapa', 'solenoide'], en: ['Cap', 'solenoid'] }
   },
   solTransfer: {
     at: 'above',
-    lines: (l) => [l === 'en' ? 'Transfer' : 'Transferencia', l === 'en' ? 'solenoid' : 'solenoide']
+    lines: { es: ['Transferencia', 'solenoide'], en: ['Transfer', 'solenoid'] }
   },
   grinder: { at: 'above' },
   relay: { at: { x: 60, y: 122, anchor: 'middle' } },
-  mains: { at: 'inside', lines: (l) => (l === 'en' ? ['Mains', 'voltage: ?'] : ['Red eléctrica', 'tensión: ?']) },
+  mains: { at: 'inside', lines: { es: ['Red eléctrica', 'tensión: ?'], en: ['Mains', 'voltage: ?'] } },
   hx711: { at: 'right' },
   loadcell: { at: 'right' },
   vl53: { at: 'above' },
-  btnStop: { at: 'above', lines: (l) => [l === 'en' ? 'Emergency' : 'Emergencia'] },
-  btnStart: { at: 'above', lines: (l) => [l === 'en' ? 'Start' : 'Inicio'] },
-  sensJar: { at: 'inside', lines: (l) => [l === 'en' ? 'Jar (reserved)' : 'Frasco (reservado)'] },
-  sensPills: { at: 'inside', lines: (l) => [l === 'en' ? 'Pills (reserved)' : 'Pastillas (reservado)'] },
-  leds: { at: { x: 60, y: 62, anchor: 'middle' }, lines: (l) => [l === 'en' ? 'LED strip · WS2812B' : 'Tira de LED · WS2812B'] },
+  btnStop: { at: 'above', lines: { es: ['Emergencia'], en: ['Emergency'] } },
+  btnStart: { at: 'above', lines: { es: ['Inicio'], en: ['Start'] } },
+  sensJar: { at: 'inside', lines: { es: ['Frasco (reservado)'], en: ['Jar (reserved)'] } },
+  sensPills: { at: 'inside', lines: { es: ['Pastillas (reservado)'], en: ['Pills (reserved)'] } },
+  leds: { at: { x: 60, y: 62, anchor: 'middle' }, lines: { es: ['Tira de LED · WS2812B'], en: ['LED strip · WS2812B'] } },
   oled: { at: 'below' },
   pc: { at: 'below' },
   psu12: { at: { x: 120, y: 112, anchor: 'start' } },
@@ -299,7 +342,7 @@ const panel = computed(() => {
   if (a.kind === 'conn') {
     const c = connById[a.id]
     const ends = [c.from, c.to].map((e) => ({
-      part: partById[e.part].name[L.value],
+      part: t(partById[e.part].name),
       pin: e.part === 'mega' ? megaPinLabel(e.pin) : e.pin.replace('-', '−')
     }))
     return { kind: 'conn' as const, c, ends }
@@ -313,9 +356,9 @@ const panel = computed(() => {
 })
 
 const wireAria = (c: Conn) => {
-  const from = `${partById[c.from.part].name[L.value]} ${pinLabel(c.from)}`
-  const to = `${partById[c.to.part].name[L.value]} ${pinLabel(c.to)}`
-  return `${c.signal}: ${from} → ${to}${c.source !== 'code' ? `. ${sourceLabel[c.source][L.value]}` : ''}`
+  const from = `${t(partById[c.from.part].name)} ${pinLabel(c.from)}`
+  const to = `${t(partById[c.to.part].name)} ${pinLabel(c.to)}`
+  return `${c.signal}: ${from} → ${to}${c.source !== 'code' ? `. ${t(sourceLabel[c.source])}` : ''}`
 }
 
 const wireLabel = (c: Conn) => {
@@ -354,12 +397,9 @@ const svgTitle = computed(
   () =>
     props.title ??
     (focusSet.value
-      ? t('Conexiones de ', 'Connections of ') +
-        [...focusSet.value].map((id) => partById[id]?.name[L.value]).join(', ')
-      : t(
-          'Cableado de la máquina: el Arduino Mega en el centro y cada parte conectada a sus pines',
-          'Wiring of the machine: the Arduino Mega in the middle and every part connected to its pins'
-        ))
+      ? t(text.connectionsOf) +
+        [...focusSet.value].map((id) => (partById[id] ? t(partById[id].name) : '')).join(', ')
+      : t(text.wiringOfThe))
 )
 </script>
 
@@ -370,7 +410,7 @@ const svgTitle = computed(
     tabindex="-1"
   >
     <div class="lw-toolbar">
-      <div v-if="!focus" class="lw-chips" role="group" :aria-label="t('Filtrar por sistema', 'Filter by subsystem')">
+      <div v-if="!focus" class="lw-chips" role="group" :aria-label="t(text.filterBySubsystem)">
         <button
           v-for="s in subsystemOrder"
           :key="s"
@@ -380,16 +420,16 @@ const svgTitle = computed(
           @click="toggle(s)"
         >
           <span class="lw-chip-swatch" aria-hidden="true" />
-          {{ subsystems[s].label[L] }}
+          {{ t(subsystems[s].label) }}
         </button>
       </div>
       <button v-if="!focus" type="button" class="lw-expand" @click="expanded = !expanded">
-        {{ expanded ? t('Cerrar', 'Close') : t('Pantalla completa', 'Full screen') }}
+        {{ expanded ? t(text.close) : t(text.fullScreen) }}
       </button>
     </div>
 
     <p v-if="!focus && !expanded" class="lw-swipe">
-      {{ t('Deslizá el dibujo para verlo entero, o abrilo en pantalla completa.', 'Swipe the drawing to see all of it, or open it full screen.') }}
+      {{ t(text.swipeTheDrawing) }}
     </p>
     <div class="lw-scroll">
       <svg
@@ -421,9 +461,9 @@ const svgTitle = computed(
           <g :transform="`translate(${Math.max(26, viewBox.x + 16)} ${Math.max(128, viewBox.y + 22)})`">
             <path d="M0 -12 L8 2 H-8 Z" class="lw-warn-tri" />
             <text x="0" y="0" class="lw-warn-mark" text-anchor="middle">!</text>
-            <text x="16" y="-2" class="lw-mains-title">{{ t('TENSIÓN DE RED', 'MAINS VOLTAGE') }}</text>
+            <text x="16" y="-2" class="lw-mains-title">{{ t(text.mainsBanner) }}</text>
           </g>
-          <text x="26" y="954" class="lw-mains-note">{{ t('Peligro: persona calificada', 'Danger: qualified person only') }}</text>
+          <text x="26" y="954" class="lw-mains-note">{{ t(text.dangerQualifiedPerson) }}</text>
         </g>
 
         <!-- Parts -->
@@ -433,13 +473,12 @@ const svgTitle = computed(
           :part="p"
           :x="placement[p.id].x"
           :y="placement[p.id].y"
-          :lang="L"
           :state="partState(p.id)"
           :pin-subs="pinInfo.subs[p.id]"
           :active-pins="pinInfo.lit[p.id]"
           :reserved-pins="p.id === 'mega' ? pinInfo.reserved : []"
           :caption="captions[p.id]?.at ?? 'below'"
-          :caption-lines="captions[p.id]?.lines?.(L)"
+          :caption-lines="captionLines(p.id)"
           @enter="enter({ kind: 'part', id: p.id })"
           @leave="leave"
           @pick="pick({ kind: 'part', id: p.id })"
@@ -527,7 +566,7 @@ const svgTitle = computed(
           :class="['lw-stub', `lw-s-${c.subsystem}`, connState(c)]"
           tabindex="0"
           role="button"
-          :aria-label="`${megaPinLabel(c.from.pin)}: ${c.signal}, ${t('reservado', 'reserved')}`"
+          :aria-label="`${megaPinLabel(c.from.pin)}: ${c.signal}, ${t(text.reserved)}`"
           @mouseenter="enter({ kind: 'conn', id: c.id })"
           @mouseleave="leave"
           @focus="enter({ kind: 'conn', id: c.id })"
@@ -563,41 +602,41 @@ const svgTitle = computed(
     <div class="lw-panel" aria-live="polite">
       <template v-if="panel?.kind === 'conn'">
         <div class="lw-panel-head">
-          <span :class="['lw-badge', `lw-s-${panel.c.subsystem}`]">{{ subsystems[panel.c.subsystem].label[L] }}</span>
+          <span :class="['lw-badge', `lw-s-${panel.c.subsystem}`]">{{ t(subsystems[panel.c.subsystem].label) }}</span>
           <strong class="lw-panel-title">{{ panel.c.signal }}</strong>
-          <span :class="['lw-source', `is-${panel.c.source}`]">{{ sourceLabel[panel.c.source][L] }}</span>
+          <span :class="['lw-source', `is-${panel.c.source}`]">{{ t(sourceLabel[panel.c.source]) }}</span>
         </div>
         <dl class="lw-dl">
-          <dt>{{ t('Desde', 'From') }}</dt>
+          <dt>{{ t(text.from) }}</dt>
           <dd>{{ panel.ends[0].part }} · <code>{{ panel.ends[0].pin }}</code></dd>
-          <dt>{{ t('Hasta', 'To') }}</dt>
+          <dt>{{ t(text.to) }}</dt>
           <dd>{{ panel.ends[1].part }} · <code>{{ panel.ends[1].pin }}</code></dd>
-          <dt>{{ t('Tensión', 'Voltage') }}</dt>
-          <dd>{{ tr(panel.c.voltage, L) }}</dd>
-          <dt>{{ t('Firmware', 'Firmware') }}</dt>
-          <dd>{{ tr(panel.c.firmware, L) }}</dd>
+          <dt>{{ t(text.voltage) }}</dt>
+          <dd>{{ t(panel.c.voltage) }}</dd>
+          <dt>{{ t(text.firmware) }}</dt>
+          <dd>{{ t(panel.c.firmware) }}</dd>
           <template v-if="panel.c.notes">
-            <dt>{{ t('Notas', 'Notes') }}</dt>
-            <dd>{{ tr(panel.c.notes, L) }}</dd>
+            <dt>{{ t(text.notes) }}</dt>
+            <dd>{{ t(panel.c.notes) }}</dd>
           </template>
           <template v-if="panel.c.ref">
-            <dt>{{ t('Fuente', 'Source') }}</dt>
+            <dt>{{ t(text.source) }}</dt>
             <dd><code>{{ panel.c.ref }}</code></dd>
           </template>
         </dl>
       </template>
       <template v-else-if="panel?.kind === 'part'">
         <div class="lw-panel-head">
-          <span :class="['lw-badge', `lw-s-${panel.p.subsystem}`]">{{ subsystems[panel.p.subsystem].label[L] }}</span>
-          <strong class="lw-panel-title">{{ panel.p.name[L] }}</strong>
-          <span v-if="panel.p.model" class="lw-panel-model">{{ panel.p.model[L] }}</span>
+          <span :class="['lw-badge', `lw-s-${panel.p.subsystem}`]">{{ t(subsystems[panel.p.subsystem].label) }}</span>
+          <strong class="lw-panel-title">{{ t(panel.p.name) }}</strong>
+          <span v-if="panel.p.model" class="lw-panel-model">{{ t(panel.p.model) }}</span>
           <span :class="['lw-source', `is-${panel.p.source === 'code' ? (panel.p.modelSource ?? 'code') : panel.p.source}`]">
-            {{ sourceLabel[panel.p.source === 'code' ? (panel.p.modelSource ?? 'code') : panel.p.source][L] }}
+            {{ t(sourceLabel[panel.p.source === 'code' ? (panel.p.modelSource ?? 'code') : panel.p.source]) }}
           </span>
         </div>
-        <p class="lw-panel-text">{{ panel.p.role[L] }}</p>
+        <p class="lw-panel-text">{{ t(panel.p.role) }}</p>
         <p v-if="panel.p.id !== 'mega'" class="lw-panel-text lw-muted">
-          {{ panel.list.length }} {{ t('conexiones', 'connections') }}:
+          {{ panel.list.length }} {{ t(text.connections) }}:
           <template v-for="(c, i) in panel.list" :key="c.id">
             <button type="button" class="lw-link" @click.stop="pick({ kind: 'conn', id: c.id })">{{ c.signal }}</button
             ><span v-if="i < panel.list.length - 1">, </span>
@@ -606,20 +645,17 @@ const svgTitle = computed(
       </template>
       <p v-else class="lw-panel-hint">
         {{
-          t(
-            'Pasá el cursor o tocá un cable, un pin o una parte para ver qué hace. Un toque lo deja fijo; Esc lo suelta.',
-            'Hover or tap a wire, a pin or a part to see what it does. A tap keeps it; Esc lets go.'
-          )
+          t(text.hoverOrTap)
         }}
       </p>
     </div>
 
     <div v-if="!focus" class="lw-legend" aria-hidden="false">
-      <span><svg width="34" height="10" aria-hidden="true"><path d="M2 5h30" class="lw-legend-solid" /></svg>{{ t('Del firmware', 'From the firmware') }}</span>
-      <span><svg width="34" height="10" aria-hidden="true"><path d="M2 5h30" class="lw-legend-dashed" /></svg>{{ t('Por confirmar (hardware.md o sin fuente)', 'To confirm (hardware.md or no source)') }}</span>
-      <span><svg width="16" height="14" aria-hidden="true"><path d="M8 1v5M2 6h12M4 9h8M6 12h4" class="lw-legend-gnd" /></svg>{{ t('Masa común', 'Common ground') }}</span>
-      <span><svg width="16" height="14" aria-hidden="true"><path d="M8 13V5M3 5h10" class="lw-legend-gnd" /></svg>{{ t('12V / 5V: va a esa fuente', '12V / 5V: goes to that supply') }}</span>
-      <span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" :fill="`url(#${uid}-hatch)`" class="lw-legend-mains" /></svg>{{ t('Tensión de red', 'Mains voltage') }}</span>
+      <span><svg width="34" height="10" aria-hidden="true"><path d="M2 5h30" class="lw-legend-solid" /></svg>{{ t(text.fromTheFirmware) }}</span>
+      <span><svg width="34" height="10" aria-hidden="true"><path d="M2 5h30" class="lw-legend-dashed" /></svg>{{ t(text.toConfirmHardware) }}</span>
+      <span><svg width="16" height="14" aria-hidden="true"><path d="M8 1v5M2 6h12M4 9h8M6 12h4" class="lw-legend-gnd" /></svg>{{ t(text.commonGround) }}</span>
+      <span><svg width="16" height="14" aria-hidden="true"><path d="M8 13V5M3 5h10" class="lw-legend-gnd" /></svg>{{ t(text.n12v5vGoes) }}</span>
+      <span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" :fill="`url(#${uid}-hatch)`" class="lw-legend-mains" /></svg>{{ t(text.mainsVoltage) }}</span>
     </div>
   </div>
 </template>

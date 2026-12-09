@@ -3,13 +3,13 @@
 import { computed } from 'vue'
 import PinTable from './PinTable.vue'
 import WiringDiagram from './WiringDiagram.vue'
-import { groups, type Lang } from './wiring'
+import { groups } from './wiring'
 
-const props = withDefaults(defineProps<{ group: string; lang?: Lang; table?: boolean }>(), { table: true })
+const props = withDefaults(defineProps<{ group: string; table?: boolean }>(), { table: true })
 const focus = computed(() => groups[props.group] ?? [props.group])
 </script>
 
 <template>
-  <WiringDiagram :focus="focus" :lang="lang" />
-  <PinTable v-if="table" :group="group" :lang="lang" />
+  <WiringDiagram :focus="focus" />
+  <PinTable v-if="table" :group="group" />
 </template>

@@ -1,102 +1,84 @@
 <script setup lang="ts">
-import { useData, withBase } from 'vitepress'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { withBase } from 'vitepress'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { localePath, useLocale, useLocalize, type Localized } from './i18n'
 import type { Framing, MachineScene } from './machine/scene'
 import { MACHINE_WIDTH, placePoster } from './machine/poster'
 
 const text = {
-  es: {
-    steps: [
-      {
-        title: 'El frasco sube',
-        text: 'Un elevador sube el frasco vacío hasta que cierra contra el molinillo.'
-      },
-      {
-        title: 'La rueda suelta una pastilla',
-        text: 'La rueda tiene 21 compartimentos. Gira uno, y una sola pastilla cae por el orificio de abajo.'
-      },
-      {
-        title: 'La balanza la pesa',
-        text: 'La pastilla cae sobre un platito sostenido por una celda de carga. La máquina espera a que la lectura se estabilice.'
-      },
-      {
-        title: 'Un empuje la manda al frasco',
-        text: 'Un solenoide barre la pastilla fuera del plato. Recorre la canaleta, baja por el tubo y entra en el frasco.'
-      },
-      {
-        title: 'Sigue el resto del lote',
-        text: 'Girar, pesar, empujar. Los mismos tres movimientos se repiten, una pastilla por vez, hasta completar el lote.'
-      },
-      {
-        title: 'El molinillo arranca',
-        text: 'La cuchilla convierte todo el lote en polvo. Solo puede arrancar con el frasco arriba.'
-      },
-      {
-        title: 'El frasco baja y recibe su tapa',
-        text: 'El elevador baja el frasco. Un segundo solenoide empuja una tapa desde la pila, y el lote queda listo para retirar.'
+  steps: [
+    {
+      title: { es: 'El frasco sube', en: 'The jar goes up' },
+      text: {
+        es: 'Un elevador sube el frasco vacío hasta que cierra contra el molinillo.',
+        en: 'An elevator lifts the empty jar until it closes against the grinder.'
       }
-    ],
-    heading: 'Una pastilla por vez',
-    intro:
-      'Lotech es una máquina que dosifica pastillas, pesa cada una, muele el lote y tapa el frasco. Al bajar por la página se ve su interior y el recorrido de un lote.',
-    openSimulator: 'Abrir el simulador',
-    readDocs: 'Documentación',
-    scrollHint: 'Bajar para ver por dentro',
-    builtBy: 'Máquina diseñada y construida por',
-    caseNote: 'La carcasa está dibujada a partir de una foto de la real.',
-    tryTitle: 'Ahora, a probarla',
-    tryText:
-      'El simulador es la app de control real, conectada a una máquina simulada. Se puede correr un lote, trabar el elevador o presionar el botón de emergencia.',
-    docsLink: '/guide/getting-started'
+    },
+    {
+      title: { es: 'La rueda suelta una pastilla', en: 'The wheel drops a pill' },
+      text: {
+        es: 'La rueda tiene 21 compartimentos. Gira uno, y una sola pastilla cae por el orificio de abajo.',
+        en: 'The wheel has 21 slots. It turns by one, and a single pill falls through the hole underneath.'
+      }
+    },
+    {
+      title: { es: 'La balanza la pesa', en: 'The scale weighs it' },
+      text: {
+        es: 'La pastilla cae sobre un platito sostenido por una celda de carga. La máquina espera a que la lectura se estabilice.',
+        en: 'The pill lands on a small plate held by a load cell. The machine waits for the reading to settle.'
+      }
+    },
+    {
+      title: { es: 'Un empuje la manda al frasco', en: 'A push sends it to the jar' },
+      text: {
+        es: 'Un solenoide barre la pastilla fuera del plato. Recorre la canaleta, baja por el tubo y entra en el frasco.',
+        en: 'A solenoid sweeps the pill off the plate. It goes along the chute, down the pipe and into the jar.'
+      }
+    },
+    {
+      title: { es: 'Sigue el resto del lote', en: 'The rest of the batch follows' },
+      text: {
+        es: 'Girar, pesar, empujar. Los mismos tres movimientos se repiten, una pastilla por vez, hasta completar el lote.',
+        en: 'Turn, weigh, push. The same three moves repeat, one pill at a time, until the batch is complete.'
+      }
+    },
+    {
+      title: { es: 'El molinillo arranca', en: 'The grinder runs' },
+      text: {
+        es: 'La cuchilla convierte todo el lote en polvo. Solo puede arrancar con el frasco arriba.',
+        en: 'The blade turns the whole batch into powder. It can only start while the jar is at the top.'
+      }
+    },
+    {
+      title: { es: 'El frasco baja y recibe su tapa', en: 'The jar comes down and gets its lid' },
+      text: {
+        es: 'El elevador baja el frasco. Un segundo solenoide empuja una tapa desde la pila, y el lote queda listo para retirar.',
+        en: 'The elevator lowers the jar. A second solenoid pushes a lid across from the stack, and the batch is ready to take.'
+      }
+    }
+  ],
+  heading: { es: 'Una pastilla por vez', en: 'One pill at a time' },
+  intro: {
+    es: 'Lotech es una máquina que dosifica pastillas, pesa cada una, muele el lote y tapa el frasco. Al bajar por la página se ve su interior y el recorrido de un lote.',
+    en: 'Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar. Scroll to look inside and follow a batch through it.'
   },
-  en: {
-    steps: [
-      {
-        title: 'The jar goes up',
-        text: 'An elevator lifts the empty jar until it closes against the grinder.'
-      },
-      {
-        title: 'The wheel drops a pill',
-        text: 'The wheel has 21 slots. It turns by one, and a single pill falls through the hole underneath.'
-      },
-      {
-        title: 'The scale weighs it',
-        text: 'The pill lands on a small plate held by a load cell. The machine waits for the reading to settle.'
-      },
-      {
-        title: 'A push sends it to the jar',
-        text: 'A solenoid sweeps the pill off the plate. It goes along the chute, down the pipe and into the jar.'
-      },
-      {
-        title: 'The rest of the batch follows',
-        text: 'Turn, weigh, push. The same three moves repeat, one pill at a time, until the batch is complete.'
-      },
-      {
-        title: 'The grinder runs',
-        text: 'The blade turns the whole batch into powder. It can only start while the jar is at the top.'
-      },
-      {
-        title: 'The jar comes down and gets its lid',
-        text: 'The elevator lowers the jar. A second solenoid pushes a lid across from the stack, and the batch is ready to take.'
-      }
-    ],
-    heading: 'One pill at a time',
-    intro:
-      'Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar. Scroll to look inside and follow a batch through it.',
-    openSimulator: 'Open the simulator',
-    readDocs: 'Read the docs',
-    scrollHint: 'Scroll to look inside',
-    builtBy: 'Machine designed and built by',
-    caseNote: 'The case is drawn from a photo of the real one.',
-    tryTitle: 'Now run it yourself',
-    tryText:
-      'The simulator is the real control app, connected to a simulated machine. Run a batch, jam the elevator or press the emergency stop. The app is in Spanish.',
-    docsLink: '/en/guide/getting-started'
+  openSimulator: { es: 'Abrir el simulador', en: 'Open the simulator' },
+  readDocs: { es: 'Documentación', en: 'Read the docs' },
+  scrollHint: { es: 'Bajar para ver por dentro', en: 'Scroll to look inside' },
+  builtBy: { es: 'Máquina diseñada y construida por', en: 'Machine designed and built by' },
+  caseNote: {
+    es: 'La carcasa está dibujada a partir de una foto de la real.',
+    en: 'The case is drawn from a photo of the real one.'
+  },
+  tryTitle: { es: 'Ahora, a probarla', en: 'Now run it yourself' },
+  tryText: {
+    es: 'El simulador es la app de control real, conectada a una máquina simulada. Se puede correr un lote, trabar el elevador o presionar el botón de emergencia.',
+    en: 'The simulator is the real control app, connected to a simulated machine. Run a batch, jam the elevator or press the emergency stop. The app is in Spanish.'
   }
-}
+} satisfies Record<string, Localized | { title: Localized; text: Localized }[]>
 
-const { lang } = useData()
-const t = computed(() => (lang.value.startsWith('en') ? text.en : text.es))
+const locale = useLocale()
+const t = useLocalize()
 
 const story = ref<HTMLElement>()
 const stage = ref<HTMLElement>()
@@ -269,13 +251,13 @@ onBeforeUnmount(() => {
 
     <header class="intro" data-beat>
       <div class="intro-text">
-        <h1>{{ t.heading }}</h1>
-        <p>{{ t.intro }}</p>
+        <h1>{{ t(text.heading) }}</h1>
+        <p>{{ t(text.intro) }}</p>
         <div class="actions">
           <a class="button main" :href="withBase('/simulator/')" target="_self">{{
-            t.openSimulator
+            t(text.openSimulator)
           }}</a>
-          <a class="button" :href="withBase(t.docsLink)">{{ t.readDocs }}</a>
+          <a class="button" :href="withBase(localePath('/guide/getting-started', locale))">{{ t(text.readDocs) }}</a>
         </div>
         <button
           class="scroll-hint"
@@ -284,7 +266,7 @@ onBeforeUnmount(() => {
           :tabindex="hasScrolled ? -1 : 0"
           @click="scrollOn"
         >
-          <span>{{ t.scrollHint }}</span>
+          <span>{{ t(text.scrollHint) }}</span>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path
               d="M6 9l6 6 6-6"
@@ -297,21 +279,21 @@ onBeforeUnmount(() => {
           </svg>
         </button>
         <p class="credit credit-top">
-          {{ t.builtBy }}
+          {{ t(text.builtBy) }}
           <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
           <br />
-          {{ t.caseNote }}
+          {{ t(text.caseNote) }}
         </p>
       </div>
     </header>
 
     <ol>
-      <li v-for="(step, index) in t.steps" :key="step.title" data-beat>
+      <li v-for="(step, index) in text.steps" :key="index" data-beat>
         <div class="step-text">
           <h2>
-            <span class="number">{{ index + 1 }}</span>{{ step.title }}
+            <span class="number">{{ index + 1 }}</span>{{ t(step.title) }}
           </h2>
-          <p>{{ step.text }}</p>
+          <p>{{ t(step.text) }}</p>
         </div>
       </li>
     </ol>
@@ -319,19 +301,19 @@ onBeforeUnmount(() => {
     <!-- On phones the machine fills the lower half of the first screen, so the credit
          waits until the story is over instead of sitting on top of it -->
     <p class="credit credit-end">
-      {{ t.builtBy }}
+      {{ t(text.builtBy) }}
       <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
       <br />
-      {{ t.caseNote }}
+      {{ t(text.caseNote) }}
     </p>
   </div>
 
   <section class="try" aria-labelledby="try-title">
     <div>
-      <h2 id="try-title">{{ t.tryTitle }}</h2>
-      <p>{{ t.tryText }}</p>
+      <h2 id="try-title">{{ t(text.tryTitle) }}</h2>
+      <p>{{ t(text.tryText) }}</p>
       <a class="button main" :href="withBase('/simulator/')" target="_self">{{
-        t.openSimulator
+        t(text.openSimulator)
       }}</a>
     </div>
     <a :href="withBase('/simulator/')" target="_self" tabindex="-1" aria-hidden="true">

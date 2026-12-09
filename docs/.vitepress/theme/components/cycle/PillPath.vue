@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { BATCH_STAGES, nodeById, pick, type StageId, type Text } from './cycle'
-import { useLang } from './useLang'
+import { BATCH_STAGES, nodeById, type StageId } from './cycle'
+import { useLocale, useLocalize, type Localized } from '../../i18n'
 
 const props = withDefaults(defineProps<{ pills?: number }>(), { pills: 3 })
 
-const lang = useLang()
-const t = (text: Text): string => pick(text, lang.value)
+const locale = useLocale()
+const t = useLocalize()
 
 const ui = {
   label: {
@@ -45,9 +45,9 @@ const ui = {
     lids: { es: 'Tapas', en: 'Lids' },
     cap: { es: 'Solenoide de tapa', en: 'Cap solenoid' }
   }
-} satisfies Record<string, Text | Record<string, Text>>
+} satisfies Record<string, Localized | Record<string, Localized>>
 
-const captions: Record<StageId, Text> = {
+const captions: Record<StageId, Localized> = {
   INICIO: {
     es: 'El frasco vacío espera abajo. La app envía START.',
     en: 'The empty jar waits at the bottom. The app sends START.'
@@ -329,7 +329,7 @@ const inset = (angle: number, radius = SLOT_RADIUS): { x: number; y: number } =>
 interface Callout {
   id: string
   part: string
-  text: Text
+  text: Localized
   side: 'left' | 'right'
   y: number
   /** The point on the part the leader goes to, which can move with the jar */
