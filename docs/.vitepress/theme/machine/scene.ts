@@ -106,6 +106,8 @@ export interface Framing {
   /** Moves the machine away from the text. Fractions of the canvas, right and down. */
   intro: [number, number]
   steps: [number, number]
+  /** Stands further back by this much, so the machine fits beside the text. 1 by default. */
+  zoom?: number
 }
 
 export interface MachineScene {
@@ -115,17 +117,32 @@ export interface MachineScene {
   dispose: () => void
 }
 
-export async function createMachineScene(canvas: HTMLCanvasElement): Promise<MachineScene> {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
+export interface SceneOptions {
+  /** Draw the space around the machine. Off only to make the loading picture, see poster.ts */
+  backdrop?: boolean
+  /** Keeps the last frame, so it can be read back as an image */
+  preserveDrawingBuffer?: boolean
+}
+
+export async function createMachineScene(
+  canvas: HTMLCanvasElement,
+  options: SceneOptions = {}
+): Promise<MachineScene> {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: options.preserveDrawingBuffer ?? false
+  })
   try {
-    return await build(renderer)
+    return await build(renderer, options.backdrop ?? true)
   } catch (error) {
     renderer.dispose()
     throw error
   }
 }
 
-async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
+async function build(renderer: THREE.WebGLRenderer, hasBackdrop: boolean): Promise<MachineScene> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const model = (await loader.loadAsync(modelUrl)).scene
   model.scale.setScalar(1000)
@@ -417,7 +434,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       backdrop.resize(width / height)
       camera.aspect = width / height
       // The shots are framed for a wide screen. A narrow one has to stand further back.
-      fit = Math.max(1, 1.15 / camera.aspect)
+      fit = Math.max(1, 1.15 / camera.aspect) * (framing.zoom ?? 1)
       camera.updateProjectionMatrix()
     },
     render(time, sway) {
@@ -425,7 +442,7 @@ async function build(renderer: THREE.WebGLRenderer): Promise<MachineScene> {
       light(time)
       film(time, sway)
       renderer.clear()
-      renderer.render(backdrop.scene, backdrop.camera)
+      if (hasBackdrop) renderer.render(backdrop.scene, backdrop.camera)
       renderer.clearDepth()
       renderer.render(scene, camera)
     },

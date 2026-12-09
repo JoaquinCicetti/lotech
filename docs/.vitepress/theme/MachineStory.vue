@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useData, withBase } from 'vitepress'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { MachineScene } from './machine/scene'
+import type { Framing, MachineScene } from './machine/scene'
+import { MACHINE_WIDTH, placePoster } from './machine/poster'
 
 const text = {
   es: {
@@ -39,7 +40,8 @@ const text = {
     intro:
       'Lotech es una máquina que dosifica pastillas, pesa cada una, muele el lote y tapa el frasco. Al bajar por la página se ve su interior y el recorrido de un lote.',
     openSimulator: 'Abrir el simulador',
-    readDocs: 'Leer la documentación',
+    readDocs: 'Documentación',
+    scrollHint: 'Bajar para ver por dentro',
     builtBy: 'Máquina diseñada y construida por',
     caseNote: 'La carcasa está dibujada a partir de una foto de la real.',
     tryTitle: 'Ahora, a probarla',
@@ -83,6 +85,7 @@ const text = {
       'Lotech is a machine that doses pills, weighs each one, grinds the batch and caps the jar. Scroll to look inside and follow a batch through it.',
     openSimulator: 'Open the simulator',
     readDocs: 'Read the docs',
+    scrollHint: 'Scroll to look inside',
     builtBy: 'Machine designed and built by',
     caseNote: 'The case is drawn from a photo of the real one.',
     tryTitle: 'Now run it yourself',
@@ -99,11 +102,70 @@ const story = ref<HTMLElement>()
 const stage = ref<HTMLElement>()
 const canvas = ref<HTMLCanvasElement>()
 const isReady = ref(false)
+/** Where the loading picture goes, worked out like the camera in scene.ts */
+const poster = ref<{ src: string; style: Record<string, string> }>()
+const glow = ref<Record<string, string>>({})
+const hasScrolled = ref(false)
+
+/**
+ * On a wide screen the machine goes in the space right of the text, and stands further back
+ * if it would not fit there. On a narrow one it goes under the text.
+ */
+const framingFor = (width: number, height: number): Framing => {
+  if (width < 960) return { intro: [0, 0.24], steps: [0, -0.13] }
+  const textEnd = Math.max(24, (width - 1152) / 2) + 460 + 32
+  const room = width - textEnd - 24
+  const zoom = Math.max(1, (MACHINE_WIDTH * height) / room)
+  return {
+    intro: [(textEnd + room / 2) / width - 0.5, 0.02],
+    steps: [0.19, 0.02],
+    zoom
+  }
+}
+
+const placeLoadingPicture = (): void => {
+  const { clientWidth: width, clientHeight: height } = stage.value!
+  const framing = framingFor(width, height)
+  const offset = framing.intro
+  glow.value = {
+    '--glow-x': `${(0.5 + offset[0]) * 100}%`,
+    '--glow-y': `${(0.5 + offset[1]) * 100}%`
+  }
+  const place = placePoster(width, height, offset, framing.zoom)
+  poster.value = {
+    src: withBase(place.poster.src),
+    style: {
+      left: `${place.left}px`,
+      top: `${place.top}px`,
+      width: `${place.width}px`,
+      height: `${place.height}px`
+    }
+  }
+}
+
+const scrollOn = (): void => {
+  window.scrollBy({ top: window.innerHeight * 0.9, behavior: 'smooth' })
+}
 
 let cleanUp: (() => void) | undefined
 let isGone = false
 
 onMounted(async () => {
+  // The picture is of the first shot, so it only makes sense at the top of the page
+  if (window.scrollY < window.innerHeight / 2) placeLoadingPicture()
+  const placing = new ResizeObserver(() => poster.value && placeLoadingPicture())
+  placing.observe(stage.value!)
+
+  const noticeScroll = (): void => {
+    hasScrolled.value = window.scrollY > 40
+  }
+  window.addEventListener('scroll', noticeScroll, { passive: true })
+  noticeScroll()
+  cleanUp = () => {
+    placing.disconnect()
+    window.removeEventListener('scroll', noticeScroll)
+  }
+
   let scene: MachineScene
   try {
     const { createMachineScene } = await import('./machine/scene')
@@ -121,6 +183,8 @@ onMounted(async () => {
   let frame = 0
   let last = 0
   let shown = -1
+  // The sway starts from still, so the first frame matches the loading picture
+  let start = -1
 
   /** Which moment is in the middle of the screen: 2.5 is halfway from the third to the fourth */
   const readScroll = (): number => {
@@ -153,18 +217,14 @@ onMounted(async () => {
       return
     }
     shown = shown < 0 ? wanted : wanted + (shown - wanted) * Math.exp(-7 * seconds)
-    const sway = 5 * Math.sin(now / 3800) * (shown < 0.5 ? 1.6 : 0.6)
+    if (start < 0) start = now
+    const sway = 5 * Math.sin((now - start) / 3800) * (shown < 0.5 ? 1.6 : 0.6)
     scene.render(shown, sway)
   }
 
   const resize = (): void => {
     const { clientWidth: width, clientHeight: height } = stage.value!
-    const isWide = width >= 960
-    scene.resize(
-      width,
-      height,
-      isWide ? { intro: [0.2, 0.02], steps: [0.19, 0.02] } : { intro: [0, 0.24], steps: [0, -0.13] }
-    )
+    scene.resize(width, height, framingFor(width, height))
     if (shown >= 0) scene.render(shown, 0)
   }
   const resizes = new ResizeObserver(resize)
@@ -180,7 +240,9 @@ onMounted(async () => {
   })
   visibility.observe(stage.value!)
 
+  const stopPlacing = cleanUp
   cleanUp = () => {
+    stopPlacing?.()
     cancelAnimationFrame(frame)
     resizes.disconnect()
     visibility.disconnect()
@@ -199,8 +261,8 @@ onBeforeUnmount(() => {
 <template>
   <div ref="story" class="story">
     <div class="track" aria-hidden="true">
-      <div ref="stage" class="stage" :class="{ ready: isReady }">
-        <img :src="withBase('/machine.webp')" alt="" />
+      <div ref="stage" class="stage" :class="{ ready: isReady }" :style="glow">
+        <img v-if="poster" class="poster" :src="poster.src" :style="poster.style" alt="" />
         <canvas ref="canvas" />
       </div>
     </div>
@@ -215,7 +277,26 @@ onBeforeUnmount(() => {
           }}</a>
           <a class="button" :href="withBase(t.docsLink)">{{ t.readDocs }}</a>
         </div>
-        <p class="credit">
+        <button
+          class="scroll-hint"
+          :class="{ gone: hasScrolled }"
+          type="button"
+          :tabindex="hasScrolled ? -1 : 0"
+          @click="scrollOn"
+        >
+          <span>{{ t.scrollHint }}</span>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              d="M6 9l6 6 6-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <p class="credit credit-top">
           {{ t.builtBy }}
           <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
           <br />
@@ -234,6 +315,15 @@ onBeforeUnmount(() => {
         </div>
       </li>
     </ol>
+
+    <!-- On phones the machine fills the lower half of the first screen, so the credit
+         waits until the story is over instead of sitting on top of it -->
+    <p class="credit credit-end">
+      {{ t.builtBy }}
+      <a href="https://www.instagram.com/lotec.t4/" target="_blank" rel="noreferrer">Lotec</a>.
+      <br />
+      {{ t.caseNote }}
+    </p>
   </div>
 
   <section class="try" aria-labelledby="try-title">
@@ -264,7 +354,27 @@ onBeforeUnmount(() => {
 
 .stage {
   /* Until the 3D scene draws its own, and wherever it cannot */
-  background: radial-gradient(ellipse 45% 50% at 70% 48%, rgb(47 130 185 / 30%), transparent);
+  /* The same light as backdrop.ts, centred on the machine: exp(-3.2 r²), r in screen heights */
+  background:
+    linear-gradient(
+      var(--lotec-space) 0%,
+      rgb(10 21 33 / 86%) 10%,
+      rgb(10 21 33 / 54%) 20%,
+      rgb(10 21 33 / 20%) 30%,
+      transparent 42% 58%,
+      rgb(10 21 33 / 20%) 70%,
+      rgb(10 21 33 / 54%) 80%,
+      rgb(10 21 33 / 86%) 90%,
+      var(--lotec-space) 100%
+    ),
+    radial-gradient(
+    circle at var(--glow-x, 70%) var(--glow-y, 52%),
+    rgb(47 130 185 / 32%) 0,
+    rgb(47 130 185 / 25%) 28lvh,
+    rgb(47 130 185 / 12%) 56lvh,
+    rgb(47 130 185 / 3%) 85lvh,
+    transparent 110lvh
+  );
   position: sticky;
   top: 0;
   height: 100vh;
@@ -272,8 +382,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.stage canvas,
-.stage img {
+.stage canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -281,8 +390,15 @@ onBeforeUnmount(() => {
   transition: opacity 0.6s;
 }
 
+/* Placed by placePoster() exactly where the model will appear, so the swap does not move */
+.stage .poster {
+  position: absolute;
+  max-width: none;
+  transition: opacity 0.6s;
+}
+
 .stage canvas,
-.stage.ready img {
+.stage.ready .poster {
   opacity: 0;
 }
 
@@ -302,11 +418,46 @@ onBeforeUnmount(() => {
   );
 }
 
-.stage img {
-  left: auto;
-  width: 56%;
-  object-fit: contain;
-  mask-image: linear-gradient(to right, transparent 1%, #000 6% 92%, transparent 97%);
+/* Tells newcomers the page goes on, and leaves as soon as they scroll */
+.scroll-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+  transition: opacity 0.4s, visibility 0.4s;
+}
+
+.scroll-hint:hover {
+  color: var(--vp-c-text-1);
+}
+
+.scroll-hint svg {
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+.scroll-hint.gone {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint svg {
+    animation: none;
+  }
 }
 
 /* The machine sinks into the dark at the end, instead of being cut off */
@@ -411,6 +562,10 @@ p {
   font-size: 15px;
 }
 
+.credit-end {
+  display: none;
+}
+
 .credit a {
   font-weight: 600;
   color: var(--vp-c-brand-1);
@@ -461,24 +616,36 @@ p {
     margin-top: 20px;
   }
 
-  .credit {
-    margin-top: 14px !important;
+  .credit-top {
+    display: none;
+  }
+
+  .credit-end {
+    display: block;
+    position: relative;
+    z-index: 1;
+    margin: 0 !important;
+    padding: 48px 24px 0;
     font-size: 15px !important;
+    text-align: center;
   }
 
   .stage::after {
     display: none;
   }
 
-  .actions .button {
-    padding: 0 17px;
+  /* Both buttons on one row, so the second one never lands on the machine */
+  .actions {
+    flex-wrap: nowrap;
+    gap: 10px;
   }
 
-  .stage img {
-    top: 52%;
-    width: 100%;
-    height: 46%;
+  .actions .button {
+    padding: 0 16px;
+    font-size: 15px;
+    white-space: nowrap;
   }
+
 
   li {
     align-items: center;
