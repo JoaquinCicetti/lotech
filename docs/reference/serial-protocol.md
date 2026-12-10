@@ -1,6 +1,10 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Serial protocol
 
-Plain text over USB at **115200 baud**. Each message is one line ending in `\n`. You can type these commands in the app's console, including in the <a href="/lotech/simulator/" target="_self">simulator</a>.
+Plain text over USB at **115200 baud**. Each message is one line ending in `\n`. You can type these commands in the app's console, including in the <a :href="withBase('/simulator/')" target="_self">simulator</a>.
 
 ## Commands
 

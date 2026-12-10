@@ -1,13 +1,14 @@
 import { defineConfig } from 'vitepress'
 
 const repository = 'https://github.com/JoaquinCicetti/lotech'
+const base = process.env.DOCS_BASE ?? '/lotech/'
 
 export default defineConfig({
   title: 'Lotech',
   description: 'An open pill dosing, weighing and grinding machine, with an online simulator.',
-  base: '/lotech/',
+  base,
   lang: 'en',
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/lotech/mark.svg' }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}mark.svg` }]],
   themeConfig: {
     logo: '/mark.svg',
     nav: [
