@@ -1,6 +1,10 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Using the simulator
 
-The <a href="/lotech/simulator/" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol). Like the app, it is in Spanish.
+The <a :href="withBase('/simulator/')" target="_self">simulator</a> is the same app that controls the machine. The only difference is what it is connected to: a model of the controller that runs in your browser and answers the same [serial commands](../reference/serial-protocol). Like the app, it is in Spanish.
 
 ## Things to try
 
