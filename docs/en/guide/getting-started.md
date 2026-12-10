@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Getting started
 
 ::: tip First time with the app
@@ -6,7 +10,7 @@ The [app tour](./app-tour) explains every button with numbered screenshots, and 
 
 ## In the browser
 
-Open the <a href="/lotech/simulator/" target="_self">simulator</a> and press **Probar un lote** (run a demo batch). There is nothing to install. See [Using the simulator](./simulator) for what else you can do there.
+Open the <a :href="withBase('/simulator/')" target="_self">simulator</a> and press **Probar un lote** (run a demo batch). There is nothing to install. See [Using the simulator](./simulator) for what else you can do there.
 
 ## With the machine
 

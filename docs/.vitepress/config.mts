@@ -1,9 +1,11 @@
 // The docs site is Vue (VitePress) and the app and simulator are React, on purpose:
 // the site is where we learn Vue, so write its interactive pieces as Vue components in
 // .vitepress/theme (see adr/005-vue-for-docs.md). Code shared with the app, like the 3D scene, stays plain TypeScript.
+import { loadEnv } from 'vite'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
 const repository = 'https://github.com/JoaquinCicetti/lotech'
+const base = loadEnv('production', '.', 'DOCS_').DOCS_BASE ?? '/lotech/'
 
 type Item = { text: string; link: string }
 type Section = { text: string; items: Item[] }
@@ -86,8 +88,8 @@ const shared = {
 
 export default withMermaid({
   title: 'Lotech',
-  base: '/lotech/',
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/lotech/mark.svg' }]],
+  base,
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}mark.svg` }]],
   // Spanish first: the operators and the app speak Spanish
   locales: {
     root: {
