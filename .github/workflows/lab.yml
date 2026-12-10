@@ -1,0 +1,65 @@
+name: lab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      LAB_DEPLOY_TOKEN: ${{ secrets.LAB_DEPLOY_TOKEN }}
+    steps:
+      - name: Skip without a deploy token
+        if: env.LAB_DEPLOY_TOKEN == ''
+        run: echo "LAB_DEPLOY_TOKEN is not set, skipping"
+
+      - uses: actions/checkout@v4
+        if: env.LAB_DEPLOY_TOKEN != ''
+
+      - uses: pnpm/action-setup@v4
+        if: env.LAB_DEPLOY_TOKEN != ''
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        if: env.LAB_DEPLOY_TOKEN != ''
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            docs/pnpm-lock.yaml
+
+      - name: Build simulator
+        if: env.LAB_DEPLOY_TOKEN != ''
+        working-directory: app
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build:web
+
+      - name: Build docs for the subdomain
+        if: env.LAB_DEPLOY_TOKEN != ''
+        working-directory: docs
+        env:
+          DOCS_BASE: /
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Publish to the lab
+        if: env.LAB_DEPLOY_TOKEN != ''
+        run: |
+          cp -R app/dist-web docs/.vitepress/dist/simulator
+          tar -czf site.tgz -C docs/.vitepress/dist .
+          curl --fail-with-body -X PUT --data-binary @site.tgz \
+            -H "Authorization: Bearer $LAB_DEPLOY_TOKEN" \
+            https://joaquincicetti.com.ar/api/static/lotech
