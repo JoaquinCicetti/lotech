@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Formato del CSV
 
 La app guarda un reporte CSV por lote. Se arma en `app/src/renderer/src/store/pillTrackingStore.ts` (`exportCycleData`) y se guarda desde `machine/actions.ts` (`saveReport`).
@@ -8,7 +12,7 @@ La app guarda un reporte CSV por lote. Se arma en `app/src/renderer/src/store/pi
 - **Después de Cancelar lote**, también pregunta, con lo registrado hasta ese momento.
 - **En cualquier momento**, desde las lecturas de la derecha: **Exportar hasta ahora** durante un lote, o **Exportar lote …** para el último.
 
-La app conserva el lote en curso y los últimos 10 terminados, pero desde la pantalla solo se puede exportar el actual o el último. En el <a href="/lotech/simulator/" target="_self">simulador</a>, el reporte se descarga.
+La app conserva el lote en curso y los últimos 10 terminados, pero desde la pantalla solo se puede exportar el actual o el último. En el <a :href="withBase('/simulator/')" target="_self">simulador</a>, el reporte se descarga.
 
 ## Nombre del archivo
 

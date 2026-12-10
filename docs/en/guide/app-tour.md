@@ -3,6 +3,7 @@ outline: [2, 3]
 ---
 
 <script setup>
+import { withBase } from 'vitepress'
 import AnnotatedScreen from '@theme/components/tour/AnnotatedScreen.vue'
 
 const connect = [
@@ -173,7 +174,7 @@ Every screen of the app, with its buttons and indicators numbered. Point at a nu
 
 The app is in Spanish. Each label is given in bold with an English gloss the first time, for example **Registro** (log).
 
-The pictures come from the <a href="/lotech/simulator/" target="_self">simulator</a>, which is the same app connected to a simulated machine. On the real machine the port name changes: where it says «Simulador Lotech» you see something like `COM3`. The app starts in the dark theme, and **Configuración** (settings) has **Tema claro** (light theme).
+The pictures come from the <a :href="withBase('/simulator/')" target="_self">simulator</a>, which is the same app connected to a simulated machine. On the real machine the port name changes: where it says «Simulador Lotech» you see something like `COM3`. The app starts in the dark theme, and **Configuración** (settings) has **Tema claro** (light theme).
 
 ## Connecting
 

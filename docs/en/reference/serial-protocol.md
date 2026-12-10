@@ -1,6 +1,10 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Serial protocol
 
-Plain text over USB at **115200 baud**. Commands end in `\n`, and the controller's lines in `\r\n`. You can type commands in the app's console (**Registro**), including in the <a href="/lotech/simulator/" target="_self">simulator</a>, which does not have `RELAY_TEST`, `DOSING_STEPS` or `RECOVER_STATE`. During a batch the console only accepts queries, `PAUSE`, `STOP` and `EMERGENCY_STOP`.
+Plain text over USB at **115200 baud**. Commands end in `\n`, and the controller's lines in `\r\n`. You can type commands in the app's console (**Registro**), including in the <a :href="withBase('/simulator/')" target="_self">simulator</a>, which does not have `RELAY_TEST`, `DOSING_STEPS` or `RECOVER_STATE`. During a batch the console only accepts queries, `PAUSE`, `STOP` and `EMERGENCY_STOP`.
 
 ## A batch of one pill
 

@@ -1,6 +1,10 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Protocolo serie
 
-Texto plano por USB a **115200 baudios**. Los comandos terminan en `\n`, y las líneas del controlador en `\r\n`. Los comandos se pueden escribir en la consola de la app (**Registro**), también en el <a href="/lotech/simulator/" target="_self">simulador</a>, que no tiene `RELAY_TEST`, `DOSING_STEPS` ni `RECOVER_STATE`. Durante un lote la consola solo acepta consultas, `PAUSE`, `STOP` y `EMERGENCY_STOP`.
+Texto plano por USB a **115200 baudios**. Los comandos terminan en `\n`, y las líneas del controlador en `\r\n`. Los comandos se pueden escribir en la consola de la app (**Registro**), también en el <a :href="withBase('/simulator/')" target="_self">simulador</a>, que no tiene `RELAY_TEST`, `DOSING_STEPS` ni `RECOVER_STATE`. Durante un lote la consola solo acepta consultas, `PAUSE`, `STOP` y `EMERGENCY_STOP`.
 
 ## Un lote de una pastilla
 

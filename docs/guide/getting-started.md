@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Primeros pasos
 
 ::: tip Primera vez con la app
@@ -6,7 +10,7 @@ El [recorrido por la app](./app-tour) explica cada botón con capturas numeradas
 
 ## En el navegador
 
-Abrir el <a href="/lotech/simulator/" target="_self">simulador</a> y presionar **Probar un lote**. No hay nada que instalar. En [Uso del simulador](./simulator) se explica qué más se puede hacer ahí.
+Abrir el <a :href="withBase('/simulator/')" target="_self">simulador</a> y presionar **Probar un lote**. No hay nada que instalar. En [Uso del simulador](./simulator) se explica qué más se puede hacer ahí.
 
 ## Con la máquina
 

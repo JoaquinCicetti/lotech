@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # CSV format
 
 The app saves one CSV report per batch. It is built in `app/src/renderer/src/store/pillTrackingStore.ts` (`exportCycleData`) and saved by `machine/actions.ts` (`saveReport`).
@@ -8,7 +12,7 @@ The app saves one CSV report per batch. It is built in `app/src/renderer/src/sto
 - **After Cancelar lote** (cancel batch), it asks too, with what was recorded so far.
 - **At any time**, from the readings on the right: **Exportar hasta ahora** (export so far) during a batch, or **Exportar lote …** (export batch) for the last one.
 
-The app keeps the current batch and the last 10 finished ones, but only the current or the last one can be exported from the screen. In the <a href="/lotech/simulator/" target="_self">simulator</a>, the report is a download.
+The app keeps the current batch and the last 10 finished ones, but only the current or the last one can be exported from the screen. In the <a :href="withBase('/simulator/')" target="_self">simulator</a>, the report is a download.
 
 ## File name
 

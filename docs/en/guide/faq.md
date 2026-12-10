@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # FAQ
 
 ## Weights {#weights}
@@ -64,7 +68,7 @@ No. **Configuración** (settings) is locked while a batch runs and while the mac
 
 ### Does the simulator need the machine?
 
-No. The <a href="/lotech/simulator/" target="_self">simulator</a> runs in the browser with a model of the controller. See [Using the simulator](./simulator).
+No. The <a :href="withBase('/simulator/')" target="_self">simulator</a> runs in the browser with a model of the controller. See [Using the simulator](./simulator).
 
 ### Which computers does the app run on?
 

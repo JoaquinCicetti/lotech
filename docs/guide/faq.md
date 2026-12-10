@@ -1,3 +1,7 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Preguntas frecuentes
 
 ## Pesos {#weights}
@@ -64,7 +68,7 @@ No. **Configuración** queda bloqueada mientras corre un lote y mientras la máq
 
 ### ¿El simulador necesita la máquina?
 
-No. El <a href="/lotech/simulator/" target="_self">simulador</a> funciona en el navegador con un modelo del controlador. Ver [El simulador](./simulator).
+No. El <a :href="withBase('/simulator/')" target="_self">simulador</a> funciona en el navegador con un modelo del controlador. Ver [El simulador](./simulator).
 
 ### ¿En qué computadoras funciona la app?
 

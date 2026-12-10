@@ -3,6 +3,7 @@ outline: [2, 3]
 ---
 
 <script setup>
+import { withBase } from 'vitepress'
 import AnnotatedScreen from '@theme/components/tour/AnnotatedScreen.vue'
 
 const connect = [
@@ -171,7 +172,7 @@ const consoleItems = [
 
 Cada pantalla de la app, con sus botones e indicadores numerados. Al pasar el puntero o el foco del teclado por un número se resalta su explicación, y al revés. Un clic deja fijo el resaltado.
 
-Las capturas salen del <a href="/lotech/simulator/" target="_self">simulador</a>, que es la misma app conectada a una máquina simulada. En la máquina real cambia el nombre del puerto: donde dice «Simulador Lotech» aparece algo como `COM3`. La app arranca en tema oscuro, y **Configuración** tiene **Tema claro**.
+Las capturas salen del <a :href="withBase('/simulator/')" target="_self">simulador</a>, que es la misma app conectada a una máquina simulada. En la máquina real cambia el nombre del puerto: donde dice «Simulador Lotech» aparece algo como `COM3`. La app arranca en tema oscuro, y **Configuración** tiene **Tema claro**.
 
 ## Conexión
 
