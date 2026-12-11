@@ -89,7 +89,7 @@ const shared = {
 export default withMermaid({
   title: 'Lotech',
   base,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}mark.svg` }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg` }]],
   // Spanish first: the operators and the app speak Spanish
   locales: {
     root: {
